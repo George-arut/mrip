@@ -227,7 +227,7 @@ a:hover { color: var(--steel-bright); }
    ============================================================ */
 .modules-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 .module-card {
@@ -601,7 +601,7 @@ a.ex-card:hover {
    Адаптив
    ============================================================ */
 @media (max-width: 980px) {
-  .modules-grid { grid-template-columns: repeat(2, 1fr); }
+  .modules-grid { grid-template-columns: 1fr; }
   .about-hero { grid-template-columns: 1fr; }
   .about-photo { position: static; max-width: 320px; }
   .grid-3 { grid-template-columns: repeat(2, 1fr); }
