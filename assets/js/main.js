@@ -187,7 +187,8 @@
       var lecHtml = "";
       if (lecs.length) {
         lecHtml = lecs.map(function (l, i) {
-          return '<a href="lectures/' + encodeURIComponent(l.file) + '" target="_blank" rel="noopener" class="mc-chip" style="border-color:var(--divider);color:var(--ink-2)">' +
+          var href = "lectures/" + l.file.split("/").map(encodeURIComponent).join("/");
+          return '<a href="' + href + '" target="_blank" rel="noopener" class="mc-chip" style="border-color:var(--divider);color:var(--ink-2)">' +
                  '<span class="dot" style="background:var(--ink-3)"></span>Л ' + String(i + 1).padStart(2, "0") + '. ' + esc(l.title) + '</a>';
         }).join("");
       } else {
@@ -202,7 +203,7 @@
           (exChips
             ? '<div class="mc-examples"><div class="mc-label">Интерактивные примеры</div>' + exChips + '</div>'
             : '') +
-          '<div class="mc-examples"><div class="mc-label">Лекции</div>' + lecHtml + '</div>' +
+          '<div class="mc-examples"><div class="mc-label">Лекции и семинары</div>' + lecHtml + '</div>' +
         '</div>';
     });
 
