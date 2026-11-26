@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Моделирование ПГР — Инженерный комплекс</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1750px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.05);
+            padding: 35px;
+        }
+
+        header {
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            color: #1a365d;
+        }
+
+        header p {
+            color: #718096;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .formula-card {
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.01);
+        }
+
+        .formula-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            letter-spacing: 0.05em;
+        }
+
+        .formula-display {
+            font-size: 34px;
+            font-weight: 800;
+            color: #1e293b;
+            font-family: "Times New Roman", Times, serif;
+            font-style: italic;
+        }
+
+        .formula-display var {
+            font-family: "Times New Roman", Times, serif;
+            font-style: italic;
+            font-weight: bold;
+        }
+
+        .btn {
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #2b6cb0;
+        }
+
+        .stroke-master-group {
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stroke-master-group label {
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            color: #2b6cb0;
+            margin-bottom: 10px;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        @media (min-width: 1100px) {
+            .main-layout {
+                flex-direction: row;
+            }
+            .controls-panel {
+                flex: 1;
+                min-width: 380px;
+                max-width: 430px;
+            }
+            .visual-panel {
+                flex: 3;
+            }
+        }
+
+        .panel {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 25px;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 22px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .input-with-unit {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 7px;
+            background: #cbd5e1;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .value-display {
+            min-width: 95px;
+            text-align: right;
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: #1a202c;
+            background: #edf2f7;
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .visual-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .telemetry {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .telemetry {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .metric-box {
+            background: #edf2f7;
+            border-left: 5px solid #4a5568;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .metric-box.pressure-highlight { border-left-color: #e53e3e; background: #fff5f5; }
+        .metric-box.force-highlight { border-left-color: #38a169; background: #f0fff4; }
+
+        .metric-label { font-size: 11px; text-transform: uppercase; color: #718096; font-weight: 600; }
+        .metric-value { font-size: 20px; font-weight: 700; color: #1a202c; font-family: monospace; margin-top: 5px; }
+
+        .canvas-container {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .graphs-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 850px) {
+            .graphs-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white; padding: 30px; border-radius: 12px;
+            max-width: 750px; width: 90%; max-height: 85vh;
+            display: flex; flex-direction: column; gap: 15px;
+        }
+
+        textarea {
+            width: 100%; height: 380px; font-family: monospace; font-size: 13px;
+            padding: 15px; border: 1px solid #cbd5e1; border-radius: 6px;
+            resize: none; background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        window.onerror = function(msg, url, line) {
+            let div = document.createElement('div');
+            div.style.position = 'fixed'; div.style.top = '0'; div.style.left = '0';
+            div.style.width = '100%'; div.style.background = '#fff5f5'; div.style.color = '#c53030';
+            div.style.padding = '20px'; div.style.borderBottom = '3px solid #e53e3e';
+            div.style.zIndex = '99999'; div.style.fontWeight = 'bold'; div.style.fontFamily = 'monospace';
+            div.innerHTML = "Критическая ошибка выполнения скрипта: " + msg + " [Строка: " + line + "]";
+            document.body.appendChild(div);
+            return false;
+        };
+    </script>
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>Расчет упругих характеристик ПГР</h1>
+                <p>Учебный интерактивный комплекс с модулем анализа развесовки автомобиля</p>
+            </div>
+            <button class="btn" id="exportBtn">📊 Экспорт данных кривой</button>
+        </header>
+
+        <div class="formula-card">
+            <div class="formula-title">Уравнение состояния газа в цилиндре (Политропный процесс)</div>
+            <div class="formula-display">
+                <var>P</var> &middot; <var>V</var><sup><var>n</var></sup> = <var>P</var><sub>0</sub> &middot; <var>V</var><sub>0</sub><sup><var>n</var></sup> 
+                &nbsp;&rArr;&nbsp; 
+                <var>P</var> = <var>P</var><sub>0</sub> &middot; (<var>V</var><sub>0</sub> / <var>V</var>)<sup><var>n</var></sup>
+            </div>
+        </div>
+
+        <div class="stroke-master-group">
+            <div class="control-group" style="margin-bottom: 0;">
+                <label for="strokeSlider">Текущее положение / сжатие поршня (S):</label>
+                <div class="input-with-unit">
+                    <input type="range" id="strokeSlider" min="0" max="0.290" step="0.001" value="0">
+                    <span class="value-display" id="strokeVal">0 мм</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <div class="controls-panel panel">
+                <div class="panel-title">⚙️ Геометрия цилиндра</div>
+                
+                <div class="control-group">
+                    <label for="dSlider">Диаметр поршня (D):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="dSlider" min="50" max="500" step="1" value="250">
+                        <span class="value-display" id="dVal">250 мм</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="h0Slider">Полная высота цилиндра (H₀):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="h0Slider" min="100" max="1000" step="5" value="300">
+                        <span class="value-display" id="h0Val">300 мм</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="v0Slider">Начальный объем газа (V₀):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="v0Slider" min="0.5" max="100" step="0.05" value="14.73">
+                        <span class="value-display" id="v0Val">14.73 л</span>
+                    </div>
+                </div>
+
+                <div class="control-group" style="border-top: 2px solid #edf2f7; padding-top: 15px;">
+                    <label for="p0Slider">Начальное давление (P₀):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="p0Slider" min="1" max="20" step="0.1" value="5.0">
+                        <span class="value-display" id="p0Val">5.0 МПа</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Закон сжатия газа:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="processType" value="isothermal" checked> Изотермический (n = 1.0)
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="processType" value="adiabatic"> Адиабатный (γ = 1.4)
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="processType" value="polytropic"> Политропный
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-group" id="polyExponentGroup" style="display: none; padding-left: 15px; border-left: 3px solid #cbd5e1;">
+                    <label for="nSlider">Показатель политропы (n):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="nSlider" min="1.0" max="1.6" step="0.01" value="1.25">
+                        <span class="value-display" id="nVal">1.25</span>
+                    </div>
+                </div>
+
+                <div class="panel-title" style="margin-top: 30px; border-top: 2px solid #cbd5e1; padding-top: 15px; color: #2b6cb0;">📊 Эксплуатационные отметки</div>
+                
+                <div class="control-group">
+                    <label for="sStatSlider" style="color: #2b6cb0;">Статический ход (S<sub>ст</sub>):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="sStatSlider" min="0" max="150" step="1" value="60">
+                        <span class="value-display" id="sStatVal" style="background: #ebf8ff; border-color: #bee3f8;">60 мм</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="fStatSlider" style="color: #2c5282;">Статическая сила (F<sub>ст</sub>):</label>
+                    <div class="input-with-unit">
+                        <input type="range" id="fStatSlider" min="0" max="500" step="5" value="150">
+                        <span class="value-display" id="fStatVal" style="background: #edf2f7;">150 кН</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visual-panel">
+                <div class="telemetry">
+                    <div class="metric-box">
+                        <div class="metric-label">Объем газа V</div>
+                        <div id="mVolume" class="metric-value">-</div>
+                    </div>
+                    <div class="metric-box pressure-highlight">
+                        <div class="metric-label">Давление P (max 60)</div>
+                        <div id="mPressure" class="metric-value">-</div>
+                    </div>
+                    <div class="metric-box force-highlight">
+                        <div class="metric-label">Сила на штоке F</div>
+                        <div id="mForce" class="metric-value">-</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Площадь поршня</div>
+                        <div id="mArea" class="metric-value">-</div>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="cylinderCanvas" width="1000" height="200"></canvas>
+                </div>
+
+                <div class="graphs-grid">
+                    <div class="canvas-container">
+                        <canvas id="pressureGraphCanvas" width="600" height="400"></canvas>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="forceGraphCanvas" width="600" height="400"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="exportModal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+                <h3 style="font-size:18px;">Табулированная характеристика рессоры</h3>
+                <button style="background:none; border:none; font-size:24px; cursor:pointer;" id="closeModalBtn">&times;</button>
+            </div>
+            <textarea id="exportTextarea" readonly></textarea>
+            <div style="text-align: right;">
+                <button class="btn" id="copyBtn">Скопировать в буфер обмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const strokeSlider = document.getElementById('strokeSlider');
+        const strokeVal = document.getElementById('strokeVal');
+        const dSlider = document.getElementById('dSlider');
+        const dVal = document.getElementById('dVal');
+        const h0Slider = document.getElementById('h0Slider');
+        const h0Val = document.getElementById('h0Val');
+        const v0Slider = document.getElementById('v0Slider');
+        const v0Val = document.getElementById('v0Val');
+        const p0Slider = document.getElementById('p0Slider');
+        const p0Val = document.getElementById('p0Val');
+        const nSlider = document.getElementById('nSlider');
+        const nVal = document.getElementById('nVal');
+        const polyExponentGroup = document.getElementById('polyExponentGroup');
+
+        const sStatSlider = document.getElementById('sStatSlider');
+        const sStatVal = document.getElementById('sStatVal');
+        const fStatSlider = document.getElementById('fStatSlider');
+        const fStatVal = document.getElementById('fStatVal');
+
+        const mVolume = document.getElementById('mVolume');
+        const mPressure = document.getElementById('mPressure');
+        const mForce = document.getElementById('mForce');
+        const mArea = document.getElementById('mArea');
+
+        const cylinderCanvas = document.getElementById('cylinderCanvas');
+        const ctxCylinder = cylinderCanvas ? cylinderCanvas.getContext('2d') : null;
+        const pressureGraphCanvas = document.getElementById('pressureGraphCanvas');
+        const ctxPGraph = pressureGraphCanvas ? pressureGraphCanvas.getContext('2d') : null;
+        const forceGraphCanvas = document.getElementById('forceGraphCanvas');
+        const ctxFGraph = forceGraphCanvas ? forceGraphCanvas.getContext('2d') : null;
+
+        const exportModal = document.getElementById('exportModal');
+        const exportBtn = document.getElementById('exportBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const exportTextarea = document.getElementById('exportTextarea');
+        const copyBtn = document.getElementById('copyBtn');
+
+        let isSyncing = false;
+
+        let state = {
+            D: 250,
+            H0: 300,
+            V0: 14.73,
+            P0: 5.0,
+            stroke: 0.0,
+            process: 'isothermal',
+            nPolytropic: 1.25,
+            maxStroke: 0.290,
+            sStat: 60,
+            fStat: 150
+        };
+
+        function syncGeometry(source) {
+            if (isSyncing) return;
+            isSyncing = true;
+
+            let D = parseFloat(dSlider.value) || 250;
+            let H0 = parseFloat(h0Slider.value) || 300;
+            let V0 = parseFloat(v0Slider.value) || 14.73;
+
+            const area_mm2 = (Math.PI * D * D) / 4;
+
+            if (source === 'd' || source === 'h0') {
+                V0 = (area_mm2 * H0) / 1000000;
+                v0Slider.value = V0.toFixed(2);
+            } else if (source === 'v0') {
+                H0 = (V0 * 1000000) / area_mm2;
+                if (H0 > parseFloat(h0Slider.max)) H0 = parseFloat(h0Slider.max);
+                if (H0 < parseFloat(h0Slider.min)) H0 = parseFloat(h0Slider.min);
+                h0Slider.value = Math.round(H0);
+                
+                V0 = (area_mm2 * Math.round(H0)) / 1000000;
+                v0Slider.value = V0.toFixed(2);
+            }
+
+            state.D = D;
+            state.H0 = Math.round(H0);
+            state.V0 = V0;
+            state.P0 = parseFloat(p0Slider.value) || 5.0;
+            state.nPolytropic = parseFloat(nSlider.value) || 1.25;
+
+            const radioChecked = document.querySelector('input[name="processType"]:checked');
+            state.process = radioChecked ? radioChecked.value : 'isothermal';
+            
+            if (polyExponentGroup) {
+                polyExponentGroup.style.display = (state.process === 'polytropic') ? 'block' : 'none';
+            }
+
+            const maxAllowedStroke_mm = Math.max(10, state.H0 - 10);
+            const maxAllowedStroke_m = maxAllowedStroke_mm / 1000;
+            
+            strokeSlider.max = maxAllowedStroke_m;
+            state.maxStroke = maxAllowedStroke_m;
+
+            if (parseFloat(strokeSlider.value) > maxAllowedStroke_m) {
+                strokeSlider.value = maxAllowedStroke_m;
+            }
+            state.stroke = parseFloat(strokeSlider.value) || 0;
+
+            sStatSlider.max = Math.round(maxAllowedStroke_mm);
+            if (parseFloat(sStatSlider.value) > maxAllowedStroke_mm) {
+                sStatSlider.value = Math.round(maxAllowedStroke_mm * 0.3);
+            }
+
+            const endState = calculateStateAtStroke(state.maxStroke);
+            const absoluteMaxForce = Math.ceil(endState.f);
+            
+            fStatSlider.max = absoluteMaxForce;
+
+            if (parseFloat(fStatSlider.value) > absoluteMaxForce) fStatSlider.value = Math.round(absoluteMaxForce * 0.3);
+
+            state.sStat = parseFloat(sStatSlider.value) || 0;
+            state.fStat = parseFloat(fStatSlider.value) || 0;
+
+            dVal.innerText = state.D + ' мм';
+            h0Val.innerText = state.H0 + ' мм';
+            v0Val.innerText = state.V0.toFixed(2) + ' л';
+            p0Val.innerText = state.P0.toFixed(1) + ' МПа';
+            strokeVal.innerText = (state.stroke * 1000).toFixed(0) + ' мм';
+            nVal.innerText = state.nPolytropic.toFixed(2);
+
+            sStatVal.innerText = state.sStat + ' мм';
+            fStatVal.innerText = state.fStat + ' кН';
+
+            isSyncing = false;
+        }
+
+        // Термодинамический расчет с ограничением в 60 МПа
+        function calculateStateAtStroke(sVal) {
+            const area_m2 = (Math.PI * state.D * state.D) / 4000000;
+            const totalVolume_m3 = state.V0 / 1000;
+            const deltaVol_m3 = area_m2 * sVal;
+            
+            const minSafeVolume_m3 = area_m2 * 0.005; 
+            const currentVolume_m3 = Math.max(minSafeVolume_m3, totalVolume_m3 - deltaVol_m3);
+            const currentVolume_l = currentVolume_m3 * 1000;
+
+            let k = 1.0;
+            if (state.process === 'isothermal') k = 1.0;
+            else if (state.process === 'adiabatic') k = 1.4;
+            else if (state.process === 'polytropic') k = state.nPolytropic;
+
+            const compRatio = totalVolume_m3 / currentVolume_m3;
+            let currentPressure = state.P0 * Math.pow(compRatio, k);
+            
+            // ЖЕСТКОЕ ОГРАНИЧЕНИЕ ДАВЛЕНИЯ
+            let isLimitReached = false;
+            if (currentPressure >= 60.0) {
+                currentPressure = 60.0;
+                isLimitReached = true;
+            }
+
+            const area_mm2 = (Math.PI * state.D * state.D) / 4;
+            const currentForce_kN = (currentPressure * area_mm2) / 1000;
+
+            return {
+                v: currentVolume_l,
+                p: currentPressure,
+                f: currentForce_kN,
+                areaCm2: area_mm2 / 100,
+                isLimit: isLimitReached
+            };
+        }
+
+        function getPressureColor(pressure) {
+            const minP = state.P0;
+            const maxP = 60.0; 
+            let norm = (pressure - minP) / (maxP - minP);
+            norm = Math.max(0, Math.min(1, norm));
+
+            const r = Math.floor(50 + (205 * norm));
+            const g = Math.floor(140 * (1 - norm) + 20 * norm);
+            const b = Math.floor(230 * (1 - norm) + 20 * norm);
+            return `rgba(${r}, ${g}, ${b}, 0.85)`;
+        }
+
+        function drawCylinder(currentData) {
+            if (!ctxCylinder) return;
+            ctxCylinder.clearRect(0, 0, cylinderCanvas.width, cylinderCanvas.height);
+            
+            const w = cylinderCanvas.width;
+            const h = cylinderCanvas.height;
+            const padX = 60;
+            const padY = 35;
+            
+            const cylW = w - padX * 2.5;
+            const cylH = h - padY * 2;
+
+            const strokeRatio = state.stroke / (state.H0 / 1000);
+            const currentGasX = Math.max(5, cylW * (1 - strokeRatio));
+
+            ctxCylinder.fillStyle = getPressureColor(currentData.p);
+            ctxCylinder.fillRect(padX, padY, currentGasX, cylH);
+
+            ctxCylinder.fillStyle = '#ffffff';
+            ctxCylinder.font = 'bold 13px monospace';
+            ctxCylinder.textAlign = 'center';
+            if (currentGasX > 100) {
+                ctxCylinder.fillText(`V: ${currentData.v.toFixed(2)} л`, padX + currentGasX / 2, padY + cylH / 2 - 4);
+                ctxCylinder.fillText(`${currentData.p.toFixed(2)} МПа`, padX + currentGasX / 2, padY + cylH / 2 + 13);
+            }
+
+            ctxCylinder.lineWidth = 5;
+            ctxCylinder.strokeStyle = '#4a5568';
+            ctxCylinder.beginPath();
+            ctxCylinder.moveTo(padX + cylW, padY);
+            ctxCylinder.lineTo(padX, padY);
+            ctxCylinder.lineTo(padX, padY + cylH);
+            ctxCylinder.lineTo(padX + cylW, padY + cylH);
+            ctxCylinder.stroke();
+
+            ctxCylinder.fillStyle = '#2d3748';
+            ctxCylinder.fillRect(padX - 12, padY - 5, 12, cylH + 10);
+
+            const pistonX = padX + currentGasX;
+            ctxCylinder.lineWidth = Math.max(20, cylH * 0.35);
+            ctxCylinder.strokeStyle = '#cbd5e1';
+            ctxCylinder.beginPath();
+            ctxCylinder.moveTo(pistonX, padY + cylH / 2);
+            ctxCylinder.lineTo(w, padY + cylH / 2);
+            ctxCylinder.stroke();
+
+            ctxCylinder.fillStyle = '#1a202c';
+            ctxCylinder.fillRect(pistonX, padY + 3, 22, cylH - 6);
+
+            ctxCylinder.fillStyle = '#e53e3e';
+            ctxCylinder.fillRect(pistonX + 6, padY + 3, 5, 8);
+            ctxCylinder.fillRect(pistonX + 6, padY + cylH - 11, 5, 8);
+
+            // Текстовые предупреждения над цилиндром
+            ctxCylinder.fillStyle = '#e53e3e';
+            ctxCylinder.font = 'bold 12px sans-serif';
+            ctxCylinder.textAlign = 'left';
+            if (currentData.isLimit) {
+                ctxCylinder.fillText('⚠️ КЛАПАН СБРОСА: ДАВЛЕНИЕ ОГРАНИЧЕНО НА УРОВНЕ 60 МПа!', padX, padY - 12);
+            } else if ((state.H0 - state.stroke * 1000) <= 10.8) {
+                ctxCylinder.fillText('⚠️ ТЕХНОЛОГИЧЕСКИЙ УПОР (ОСТАТОК 10 мм)', padX, padY - 12);
+            }
+        }
+
+        function drawVectorGraph(canvas, ctx, isPressureGraph, currentData) {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            const padT = 30;
+            const padB = 50;
+            const padL = 75;
+            const padR = 30;
+
+            const graphW = w - padL - padR;
+            const graphH = h - padT - padB;
+
+            const maxX = state.maxStroke;
+            const endState = calculateStateAtStroke(state.maxStroke);
+            const endYVal = isPressureGraph ? endState.p : endState.f;
+            
+            let maxY = Math.ceil(endYVal * 1.15);
+            
+            if (!isPressureGraph) {
+                maxY = Math.max(maxY, state.fStat * 1.15);
+            } else {
+                if (maxY < 65) maxY = 65; // Гарантируем видимость границы 60 МПа
+            }
+
+            if (isNaN(maxY) || !isFinite(maxY) || maxY <= 0) {
+                maxY = isPressureGraph ? 65 : 500;
+            }
+
+            function toCanvas(s, yVal) {
+                return {
+                    x: padL + (s / (maxX || 1)) * graphW,
+                    y: padT + graphH - (yVal / maxY) * graphH
+                };
+            }
+
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#718096';
+            ctx.font = '11px monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            const yDivs = 6;
+            for (let i = 0; i <= yDivs; i++) {
+                const yV = (maxY / yDivs) * i;
+                const pt = toCanvas(0, yV);
+                ctx.beginPath();
+                ctx.moveTo(padL, pt.y);
+                ctx.lineTo(padL + graphW, pt.y);
+                ctx.stroke();
+                ctx.fillText(yV.toFixed(isPressureGraph ? 1 : 0), padL - 10, pt.y);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            const xDivs = 5;
+            for (let i = 0; i <= xDivs; i++) {
+                const xV = (maxX / xDivs) * i;
+                const pt = toCanvas(xV, 0);
+                ctx.beginPath();
+                ctx.moveTo(pt.x, padT);
+                ctx.lineTo(pt.x, padT + graphH);
+                ctx.stroke();
+                ctx.fillText((xV * 1000).toFixed(0), pt.x, padT + graphH + 8);
+            }
+
+            ctx.strokeStyle = '#2d3748';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, padT + graphH);
+            ctx.lineTo(padL + graphW, padT + graphH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#1a202c';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('Ход поршня S (мм)', w - 10, padT + graphH + 28);
+
+            ctx.save();
+            ctx.translate(22, padT + graphH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = 'center';
+            ctx.fillText(isPressureGraph ? 'Давление P (МПа)' : 'Сила на штоке F (кН)', 0, 0);
+            ctx.restore();
+
+            // Отрисовка лимита 60 МПа пунктиром на графике давления
+            if (isPressureGraph) {
+                ctx.save();
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#e53e3e';
+                const ptLimit = toCanvas(0, 60.0);
+                ctx.beginPath();
+                ctx.moveTo(padL, ptLimit.y);
+                ctx.lineTo(padL + graphW, ptLimit.y);
+                ctx.stroke();
+                ctx.fillStyle = '#e53e3e';
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('Предел прочности (60 МПа)', padL + 5, ptLimit.y - 6);
+                ctx.restore();
+            }
+
+            // Опорные инженерные линии статики (Только на графике Силы)
+            if (!isPressureGraph) {
+                ctx.save();
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([5, 4]);
+                ctx.strokeStyle = '#2b6cb0'; 
+
+                // Вертикаль хода статики
+                const ptSStatLine = toCanvas(state.sStat / 1000, 0);
+                ctx.beginPath();
+                ctx.moveTo(ptSStatLine.x, padT);
+                ctx.lineTo(ptSStatLine.x, padT + graphH);
+                ctx.stroke();
+
+                // Горизонталь силы статики
+                const ptFStatLine = toCanvas(0, state.fStat);
+                ctx.beginPath();
+                ctx.moveTo(padL, ptFStatLine.y);
+                ctx.lineTo(padL + graphW, ptFStatLine.y);
+                ctx.stroke();
+
+                const ptStatCross = toCanvas(state.sStat / 1000, state.fStat);
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.arc(ptStatCross.x, ptStatCross.y, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = '#2b6cb0';
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Построение упругой политропной характеристики
+            ctx.beginPath();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = isPressureGraph ? '#e53e3e' : '#38a169';
+            
+            const steps = 100;
+            for (let i = 0; i <= steps; i++) {
+                const s = (maxX / steps) * i;
+                const res = calculateStateAtStroke(s);
+                const val = isPressureGraph ? res.p : res.f;
+                const pt = toCanvas(s, val);
+                
+                if (i === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.stroke();
+
+            // Подвижная рабочая точка
+            const curY = isPressureGraph ? currentData.p : currentData.f;
+            const curPt = toCanvas(state.stroke, curY);
+
+            ctx.beginPath();
+            ctx.arc(curPt.x, curPt.y, 6, 0, 2 * Math.PI);
+            ctx.fillStyle = isPressureGraph ? '#e53e3e' : '#38a169';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#1a202c';
+            ctx.font = 'bold 12px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`  ${curY.toFixed(2)} ${isPressureGraph ? 'МПа' : 'кН'}`, curPt.x + 4, curPt.y - 6);
+        }
+
+        function renderAll() {
+            const currentData = calculateStateAtStroke(state.stroke);
+            
+            if (mVolume) mVolume.innerText = currentData.v.toFixed(2) + ' л';
+            if (mPressure) mPressure.innerText = currentData.p.toFixed(2) + ' МПа';
+            if (mForce) mForce.innerText = currentData.f.toFixed(1) + ' кН';
+            if (mArea) mArea.innerText = currentData.areaCm2.toFixed(1) + ' см²';
+
+            drawCylinder(currentData);
+            drawVectorGraph(pressureGraphCanvas, ctxPGraph, true, currentData);
+            drawVectorGraph(forceGraphCanvas, ctxFGraph, false, currentData);
+        }
+
+        function generateExportData() {
+            let txt = "Ход(мм)\tОбъем(л)\tДавление(МПа)\tСила_поршня(кН)\n";
+            const steps = 100; 
+            const stepSize = state.maxStroke / steps;
+
+            for(let i = 0; i <= steps; i++) {
+                const s = stepSize * i;
+                const res = calculateStateAtStroke(s);
+                txt += `${(s * 1000).toFixed(1)}\t${res.v.toFixed(3)}\t${res.p.toFixed(3)}\t${res.f.toFixed(2)}\n`;
+            }
+            return txt;
+        }
+
+        dSlider.addEventListener('input', () => { syncGeometry('d'); renderAll(); });
+        h0Slider.addEventListener('input', () => { syncGeometry('h0'); renderAll(); });
+        v0Slider.addEventListener('input', () => { syncGeometry('v0'); renderAll(); });
+        p0Slider.addEventListener('input', () => { syncGeometry('p0'); renderAll(); });
+        nSlider.addEventListener('input', () => { syncGeometry('poly'); renderAll(); });
+        
+        strokeSlider.addEventListener('input', (e) => {
+            state.stroke = parseFloat(e.target.value) || 0;
+            strokeVal.innerText = (state.stroke * 1000).toFixed(0) + ' мм';
+            renderAll();
+        });
+
+        sStatSlider.addEventListener('input', (e) => {
+            state.sStat = parseFloat(e.target.value) || 0;
+            sStatVal.innerText = state.sStat + ' мм';
+            renderAll();
+        });
+
+        fStatSlider.addEventListener('input', (e) => {
+            state.fStat = parseFloat(e.target.value) || 0;
+            fStatVal.innerText = state.fStat + ' кН';
+            renderAll();
+        });
+
+        document.querySelectorAll('input[name="processType"]').forEach(radio => {
+            radio.addEventListener('change', () => { syncGeometry('poly'); renderAll(); });
+        });
+
+        exportBtn.addEventListener('click', () => {
+            exportTextarea.value = generateExportData();
+            exportModal.style.display = 'flex';
+        });
+
+        closeModalBtn.addEventListener('click', () => { exportModal.style.display = 'none'; });
+        window.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.style.display = 'none'; });
+
+        copyBtn.addEventListener('click', () => {
+            exportTextarea.select();
+            try {
+                document.execCommand('copy');
+                alert('Инженерный массив успешно скопирован в буфер обмена!');
+            } catch (err) {
+                alert('Не удалось скопировать. Пожалуйста, выделите текст в окне и нажмите Ctrl+C.');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            syncGeometry('d');
+            renderAll();
+        });
+    </script>
+</body>
+</html>

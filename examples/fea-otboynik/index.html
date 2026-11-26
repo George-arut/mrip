@@ -1,0 +1,2530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расчёт буферов сжатия подвески — МКЭ</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-muted: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #ea580c;
+    --primary-hover: #c2410c;
+    --primary-fg: #ffffff;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --orange: #ea580c;
+    --orange-bg: #fff7ed;
+    --orange-border: #fed7aa;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --blue: #0284c7;
+    --blue-bg: #f0f9ff;
+    --blue-border: #bae6fd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(to bottom, #f8fafc, #ffffff);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #f97316, #dc2626);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .logo h1 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.1; }
+  .logo p { margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.1; }
+  .header-badges {
+    display: flex; gap: 16px; font-size: 11px; color: var(--text-muted);
+  }
+  .header-badges span { display: flex; align-items: center; gap: 6px; }
+  main {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 24px 20px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 1024px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-header h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .card-header .desc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .card-body { padding: 12px 16px; }
+  .card-footer { padding: 12px 16px; border-top: 1px solid var(--border); }
+
+  label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+  input[type=number], select {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 13px;
+    background: white;
+    color: var(--text);
+    font-family: inherit;
+  }
+  input[type=number]:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(234,88,12,0.1);
+  }
+  .dim-row { margin-bottom: 10px; }
+  .dim-row .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .dim-row .head label { margin: 0; }
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 10px;
+    border-radius: 4px;
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    font-family: ui-monospace, monospace;
+  }
+  .dim-row .input-group { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .dim-row .input-group span { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  input[type=range] {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 4px 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--primary);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    background: var(--primary);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid white;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn:hover { background: var(--surface-muted); }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: var(--primary);
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-lg { padding: 10px 18px; font-size: 14px; width: 100%; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-outline { border-color: var(--border-strong); }
+  .btn-outline:hover { background: var(--surface-muted); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .info-cell {
+    background: var(--surface-muted);
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .info-cell .key { color: var(--text-muted); }
+  .info-cell .val { font-weight: 600; font-family: ui-monospace, monospace; }
+  .info-cell.danger { background: var(--red-bg); border: 1px solid var(--red-border); }
+  .info-cell.danger .key { color: var(--red); }
+  .info-cell.danger .val { color: #7f1d1d; }
+  .info-cell.warning { background: var(--orange-bg); border: 1px solid var(--orange-border); }
+  .info-cell.warning .key { color: var(--orange); }
+  .info-cell.warning .val { color: #7c2d12; }
+
+  .hint {
+    font-size: 10px;
+    color: var(--text-muted);
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+
+  /* Main results area */
+  .results { display: flex; flex-direction: column; gap: 12px; }
+  .empty {
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+    padding: 80px 20px;
+    text-align: center;
+  }
+  .empty .icon { font-size: 48px; color: var(--text-muted); margin-bottom: 12px; }
+  .empty h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  .empty p { margin: 0; color: var(--text-muted); font-size: 13px; max-width: 400px; margin: 4px auto 0; }
+
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 768px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .summary-card .lbl { font-size: 11px; color: var(--text-muted); }
+  .summary-card .val { font-size: 18px; font-weight: 700; line-height: 1.1; margin-top: 2px; }
+  .summary-card .sub { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  .safety-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .safety-card.ok { border-color: var(--green-border); background: var(--green-bg); }
+  .safety-card.warning { border-color: var(--orange-border); background: var(--orange-bg); }
+  .safety-card.fail { border-color: var(--red-border); background: var(--red-bg); }
+  .safety-card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .safety-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 768px) { .safety-grid { grid-template-columns: 1fr; } }
+  .safety-section {
+    border-radius: 6px;
+    padding: 10px;
+    border: 1px solid;
+  }
+  .safety-section.ok { border-color: var(--green-border); background: rgba(255,255,255,0.6); }
+  .safety-section.warning { border-color: var(--orange-border); background: rgba(255,255,255,0.6); }
+  .safety-section.fail { border-color: var(--red-border); background: rgba(255,255,255,0.6); }
+  .safety-section .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--text-muted); }
+  .safety-section .row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-family: ui-monospace, monospace; }
+  .safety-section .row .lbl { color: var(--text-muted); font-family: inherit; }
+  .safety-hint { font-size: 10px; color: var(--text-muted); margin-top: 8px; line-height: 1.4; }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .status-pill.ok { background: var(--green); color: white; }
+  .status-pill.warning { background: var(--orange); color: white; }
+  .status-pill.fail { background: var(--red); color: white; }
+
+  /* Tabs */
+  .tabs { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .tabs-list {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-muted);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-family: inherit;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.5); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: white; }
+  .tab-content { padding: 16px; display: none; }
+  .tab-content.active { display: block; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .toolbar .left, .toolbar .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .switch-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .switch { position: relative; width: 36px; height: 20px; background: var(--border-strong); border-radius: 10px; cursor: pointer; transition: 0.2s; }
+  .switch.on { background: var(--primary); }
+  .switch::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: 0.2s;
+  }
+  .switch.on::after { left: 18px; }
+
+  canvas { display: block; max-width: 100%; }
+  .canvas-wrap { border: 1px solid var(--border); border-radius: 6px; background: #fafafa; }
+
+  /* Animation controls */
+  .anim-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .anim-buttons { display: flex; gap: 6px; }
+  .speed-buttons { display: flex; gap: 4px; }
+  .speed-buttons .btn { min-width: 36px; padding: 4px 8px; font-size: 11px; }
+  .anim-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  @media (max-width: 768px) { .anim-info { grid-template-columns: repeat(2, 1fr); } }
+  .anim-info .cell { background: var(--surface-muted); padding: 8px; border-radius: 6px; font-size: 11px; }
+  .anim-info .cell .k { color: var(--text-muted); }
+  .anim-info .cell .v { font-family: ui-monospace, monospace; font-weight: 600; }
+
+  /* Table */
+  .table-wrap { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+  .table-wrap .head { background: var(--surface-muted); padding: 8px 12px; font-size: 12px; font-weight: 600; }
+  .table-scroll { max-height: 300px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  thead { position: sticky; top: 0; background: white; z-index: 1; }
+  th { padding: 6px 8px; text-align: right; font-weight: 600; border-bottom: 1px solid var(--border); font-size: 11px; }
+  th:first-child { text-align: left; }
+  th:last-child { text-align: center; }
+  td { padding: 5px 8px; text-align: right; font-family: ui-monospace, monospace; border-bottom: 1px solid var(--border); }
+  td:first-child { text-align: left; font-family: inherit; }
+  td:last-child { text-align: center; }
+  tr:nth-child(even) { background: var(--surface-muted); }
+  .check-ok { color: var(--green); font-weight: bold; }
+  .check-fail { color: var(--red); font-weight: bold; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--text);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
+  .info-grid .row { display: flex; justify-content: space-between; background: var(--surface-muted); padding: 4px 8px; border-radius: 4px; }
+  .info-grid .row .k { color: var(--text-muted); }
+  .info-grid .row .v { font-weight: 500; }
+  .note { font-size: 11px; color: var(--text-muted); margin-top: 8px; display: flex; gap: 6px; align-items: flex-start; }
+  .note::before { content: 'i'; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; background: var(--surface-muted); color: var(--text-muted); border-radius: 50%; font-size: 10px; font-weight: bold; flex-shrink: 0; margin-top: 1px; }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface-muted);
+    padding: 16px 20px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 24px;
+  }
+  footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    <div>
+      <h1>Расчёт буферов сжатия подвески</h1>
+      <p>МКЭ · Гиперупругие материалы · Осесимметричная постановка</p>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span>📐 2D (осесимм.)</span>
+    <span>⚙️ FEM</span>
+    <span>🔧 5 форм · 9 материалов</span>
+  </div>
+</header>
+
+<main>
+  <!-- Sidebar with input parameters -->
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-header"><h3>1. Форма буфера</h3></div>
+      <div class="card-body">
+        <select id="shape"></select>
+        <p class="desc" id="shapeDesc" style="margin-top:8px;"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>2. Размеры сечения</h3>
+        <div class="desc">Указываются в миллиметрах. Размеры типовых буферов подвесок.</div>
+      </div>
+      <div class="card-body" id="dimensionsBody"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>3. Материал</h3></div>
+      <div class="card-body">
+        <select id="material"></select>
+        <p class="desc" id="materialDesc" style="margin-top:8px;"></p>
+        <div class="grid-2" id="materialInfo" style="margin-top:10px;"></div>
+        <div class="hint" id="materialHint"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>4. Параметры расчёта</h3></div>
+      <div class="card-body">
+        <div style="margin-bottom: 12px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <label style="margin:0;">Максимальное сжатие</label>
+            <span class="badge" id="compressionBadge">50% от H</span>
+          </div>
+          <input type="range" id="maxCompression" min="10" max="65" step="5" value="50">
+        </div>
+        <div style="margin-bottom: 12px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <label style="margin:0;">Число шагов нагружения</label>
+            <span class="badge" id="stepsBadge">15</span>
+          </div>
+          <input type="range" id="numSteps" min="5" max="40" step="1" value="15">
+        </div>
+        <div>
+          <label>Плотность сетки</label>
+          <select id="meshDensity">
+            <option value="coarse">Грубая (~1500 КЭ) — быстро</option>
+            <option value="medium" selected>Средняя (~5000 КЭ)</option>
+            <option value="fine">Мелкая (~12000 КЭ) — точно</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-primary btn-lg" id="calcBtn">
+          <span id="calcBtnIcon">⚙</span>
+          <span id="calcBtnText">Выполнить расчёт</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main results area -->
+  <section class="results" id="resultsArea">
+    <div class="empty" id="emptyState">
+      <div class="icon">⚙</div>
+      <h2>Результаты появятся здесь</h2>
+      <p>Задайте параметры буфера и нажмите «Выполнить расчёт». Будет построено поле напряжений, упругая характеристика F(δ) и оценка прочности.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Программа расчёта выполняет осесимметричный МКЭ-анализ с гиперупругими моделями материала (Neo-Hookean, Mooney-Rivlin).</p>
+  <p>Граничные условия: жёсткое защемление нижнего основания, верхняя грань нагружена принудительной осадкой со свободным радиальным расширением.</p>
+  <p>Результаты носят оценочный характер и предназначены для учебных и проектных задач.</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// === МКЭ ЯДРО: МАТРИЧНЫЕ ОПЕРАЦИИ И ГИПЕРУПРУГОСТЬ ===
+// ============================================================
+
+// 3x3 matrix operations (stored as flat array of 9 elements, row-major)
+function mat3Identity() { return [1,0,0, 0,1,0, 0,0,1]; }
+function mat3Transpose(m) { return [m[0],m[3],m[6], m[1],m[4],m[7], m[2],m[5],m[8]]; }
+function mat3Multiply(a, b) {
+  const r = new Array(9).fill(0);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      let s = 0;
+      for (let k = 0; k < 3; k++) s += a[i*3+k] * b[k*3+j];
+      r[i*3+j] = s;
+    }
+  return r;
+}
+function mat3Det(m) {
+  return m[0]*(m[4]*m[8]-m[5]*m[7]) - m[1]*(m[3]*m[8]-m[5]*m[6]) + m[2]*(m[3]*m[7]-m[4]*m[6]);
+}
+function mat3Trace(m) { return m[0]+m[4]+m[8]; }
+function mat3TraceOfSquare(m) {
+  let s = 0;
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) s += m[i*3+j] * m[j*3+i];
+  return s;
+}
+function mat3Inverse(m) {
+  const det = mat3Det(m);
+  if (Math.abs(det) < 1e-15) {
+    const reg = 1e-10;
+    return mat3Inverse([m[0]+reg,m[1],m[2], m[3],m[4]+reg,m[5], m[6],m[7],m[8]+reg]);
+  }
+  const invDet = 1.0 / det;
+  const r = new Array(9).fill(0);
+  r[0] = (m[4]*m[8]-m[5]*m[7]) * invDet;
+  r[1] = (m[2]*m[7]-m[1]*m[8]) * invDet;
+  r[2] = (m[1]*m[5]-m[2]*m[4]) * invDet;
+  r[3] = (m[5]*m[6]-m[3]*m[8]) * invDet;
+  r[4] = (m[0]*m[8]-m[2]*m[6]) * invDet;
+  r[5] = (m[2]*m[3]-m[0]*m[5]) * invDet;
+  r[6] = (m[3]*m[7]-m[4]*m[6]) * invDet;
+  r[7] = (m[1]*m[6]-m[0]*m[7]) * invDet;
+  r[8] = (m[0]*m[4]-m[1]*m[3]) * invDet;
+  return r;
+}
+function mat3Add(a, b) { return a.map((v, i) => v + b[i]); }
+function mat3Scale(a, s) { return a.map(v => v * s); }
+
+// Deformation gradient for axisymmetric problem
+function computeDeformationGradient(du_dr, du_dz, dw_dr, dw_dz, u, r, r_on_axis) {
+  const F = mat3Identity();
+  F[0] = 1 + du_dr;   // F_rr
+  F[1] = du_dz;        // F_rz
+  F[3] = dw_dr;        // F_zr
+  F[4] = 1 + dw_dz;    // F_zz
+  if (r_on_axis || r < 1e-12) {
+    F[8] = 1 + du_dr;  // limit: u/r -> du/dr at r=0
+  } else {
+    F[8] = 1 + u / r;  // F_θθ
+  }
+  return F;
+}
+
+function computeCauchyGreen(F) {
+  return mat3Multiply(mat3Transpose(F), F);
+}
+
+// === Hyperelastic models ===
+// Compressible Neo-Hookean
+function neoHookeanSPK(C, material) {
+  const I1 = mat3Trace(C);
+  const J = Math.sqrt(Math.max(mat3Det(C), 1e-20));
+  const Jinv23 = Math.pow(J, -2.0/3.0);
+  const Cinv = mat3Inverse(C);
+  const I3 = mat3Identity();
+  const dev = mat3Scale(mat3Add(I3, mat3Scale(Cinv, -I1/3)), 2 * material.C10 * Jinv23);
+  const vol = mat3Scale(Cinv, material.K * (J-1) * J);
+  return mat3Add(dev, vol);
+}
+
+// Mooney-Rivlin
+function mooneyRivlinSPK(C, material) {
+  const I1 = mat3Trace(C);
+  const trC2 = mat3TraceOfSquare(C);
+  const I2 = 0.5 * (I1*I1 - trC2);
+  const J = Math.sqrt(Math.max(mat3Det(C), 1e-20));
+  const Jinv23 = Math.pow(J, -2.0/3.0);
+  const Jinv43 = Math.pow(J, -4.0/3.0);
+  const Cinv = mat3Inverse(C);
+  const I3 = mat3Identity();
+  const s10 = mat3Scale(mat3Add(I3, mat3Scale(Cinv, -I1/3)), 2 * material.C10 * Jinv23);
+  const dI2_dC = mat3Add(mat3Add(mat3Scale(I3, I1), mat3Scale(C, -1)), mat3Scale(Cinv, (-2/3)*I2));
+  const s01 = mat3Scale(dI2_dC, 2 * material.C01 * Jinv43);
+  const vol = mat3Scale(Cinv, material.K * (J-1) * J);
+  return mat3Add(mat3Add(s10, s01), vol);
+}
+
+function computeSPK(C, material) {
+  if (material.type === 'mooney-rivlin' && Math.abs(material.C01) > 1e-10) {
+    return mooneyRivlinSPK(C, material);
+  }
+  return neoHookeanSPK(C, material);
+}
+
+// Cauchy stress: σ = (1/J) * F * S * F^T
+function computeCauchyStress(F, S) {
+  const J = mat3Det(F);
+  const Ft = mat3Transpose(F);
+  const FSFt = mat3Multiply(mat3Multiply(F, S), Ft);
+  return { sigma: mat3Scale(FSFt, 1.0/J), J: J };
+}
+
+function vonMisesStress(sigma) {
+  const srr = sigma[0], szz = sigma[4], stt = sigma[8];
+  const srz = 0.5 * (sigma[1] + sigma[3]);
+  return Math.sqrt(0.5 * ((srr-szz)**2 + (szz-stt)**2 + (stt-srr)**2 + 6*srz*srz));
+}
+
+function principalStresses(sigma) {
+  const srr = sigma[0], szz = sigma[4], stt = sigma[8];
+  const srz = 0.5 * (sigma[1] + sigma[3]);
+  const avg = 0.5 * (srr + szz);
+  const diff = 0.5 * Math.sqrt((srr-szz)**2 + 4*srz*srz);
+  const p1 = avg + diff, p2 = avg - diff, p3 = stt;
+  return [p1, p2, p3].sort((a, b) => b - a);
+}
+
+function hydrostaticPressure(sigma) { return (sigma[0]+sigma[4]+sigma[8]) / 3; }
+
+// Initial D matrix for axisymmetric problem
+function initialAxisymmetricDMatrix(material) {
+  const E = material.youngModulus;
+  const nu = material.poissonRatio;
+  const c = E / ((1+nu) * (1-2*nu));
+  return [
+    c*(1-nu), c*nu, c*nu, 0,
+    c*nu, c*(1-nu), c*nu, 0,
+    c*nu, c*nu, c*(1-nu), 0,
+    0, 0, 0, c*(1-2*nu)/2
+  ];
+}
+
+function strainEnergy(C, material) {
+  const I1 = mat3Trace(C);
+  const trC2 = mat3TraceOfSquare(C);
+  const I2 = 0.5 * (I1*I1 - trC2);
+  const J = Math.sqrt(Math.max(mat3Det(C), 1e-20));
+  const I1bar = Math.pow(J, -2.0/3.0) * I1;
+  const I2bar = Math.pow(J, -4.0/3.0) * I2;
+  let W = material.C10 * (I1bar - 3) + 0.5 * material.K * (J-1)**2;
+  if (material.type === 'mooney-rivlin') W += material.C01 * (I2bar - 3);
+  return W;
+}
+
+// ============================================================
+// === ЭЛЕМЕНТ: B-МАТРИЦА, ВНУТРЕННИЕ СИЛЫ, НАПРЯЖЕНИЯ ===
+// ============================================================
+
+function triangleArea(p1, p2, p3) {
+  return 0.5 * Math.abs((p2.r-p1.r)*(p3.z-p1.z) - (p3.r-p1.r)*(p2.z-p1.z));
+}
+
+function computeElementGeometry(nodes, elem) {
+  const n1 = nodes[elem.nodes[0]];
+  const n2 = nodes[elem.nodes[1]];
+  const n3 = nodes[elem.nodes[2]];
+  const area = triangleArea(n1, n2, n3);
+  const centroidR = (n1.r+n2.r+n3.r) / 3;
+  const centroidZ = (n1.z+n2.z+n3.z) / 3;
+  const twoA = 2 * area;
+  const dN1_dr = (n2.z-n3.z)/twoA, dN1_dz = (n3.r-n2.r)/twoA;
+  const dN2_dr = (n3.z-n1.z)/twoA, dN2_dz = (n1.r-n3.r)/twoA;
+  const dN3_dr = (n1.z-n2.z)/twoA, dN3_dz = (n2.r-n1.r)/twoA;
+  const N1 = ((n2.r*n3.z-n3.r*n2.z) + (n2.z-n3.z)*centroidR + (n3.r-n2.r)*centroidZ)/twoA;
+  const N2 = ((n3.r*n1.z-n1.r*n3.z) + (n3.z-n1.z)*centroidR + (n1.r-n3.r)*centroidZ)/twoA;
+  const N3 = ((n1.r*n2.z-n2.r*n1.z) + (n1.z-n2.z)*centroidR + (n2.r-n1.r)*centroidZ)/twoA;
+  const r_on_axis = n1.r < 1e-12 || n2.r < 1e-12 || n3.r < 1e-12;
+  return {
+    area, centroidR, centroidZ,
+    dN_dr: [dN1_dr, dN2_dr, dN3_dr],
+    dN_dz: [dN1_dz, dN2_dz, dN3_dz],
+    N_at_centroid: [N1, N2, N3],
+    r_on_axis
+  };
+}
+
+function computeBMatrix(geo) {
+  const { dN_dr, dN_dz, N_at_centroid, centroidR, r_on_axis } = geo;
+  const r = centroidR < 1e-12 ? 1e-12 : centroidR;
+  const N_over_r = r_on_axis ? dN_dr : [N_at_centroid[0]/r, N_at_centroid[1]/r, N_at_centroid[2]/r];
+  return [
+    dN_dr[0], 0, dN_dr[1], 0, dN_dr[2], 0,
+    0, dN_dz[0], 0, dN_dz[1], 0, dN_dz[2],
+    N_over_r[0], 0, N_over_r[1], 0, N_over_r[2], 0,
+    dN_dz[0], dN_dr[0], dN_dz[1], dN_dr[1], dN_dz[2], dN_dr[2]
+  ];
+}
+
+function computeDisplacementGradients(geo, U) {
+  const { dN_dr, dN_dz, N_at_centroid } = geo;
+  const u1=U[0], w1=U[1], u2=U[2], w2=U[3], u3=U[4], w3=U[5];
+  const du_dr = dN_dr[0]*u1 + dN_dr[1]*u2 + dN_dr[2]*u3;
+  const du_dz = dN_dz[0]*u1 + dN_dz[1]*u2 + dN_dz[2]*u3;
+  const dw_dr = dN_dr[0]*w1 + dN_dr[1]*w2 + dN_dr[2]*w3;
+  const dw_dz = dN_dz[0]*w1 + dN_dz[1]*w2 + dN_dz[2]*w3;
+  const u = N_at_centroid[0]*u1 + N_at_centroid[1]*u2 + N_at_centroid[2]*u3;
+  const w = N_at_centroid[0]*w1 + N_at_centroid[1]*w2 + N_at_centroid[2]*w3;
+  return { du_dr, du_dz, dw_dr, dw_dz, u, w };
+}
+
+function computeElementInternalForce(geo, B, S_vec) {
+  const volume = 2 * Math.PI * geo.centroidR * geo.area;
+  const f = new Array(6).fill(0);
+  for (let i = 0; i < 6; i++) {
+    let s = 0;
+    for (let j = 0; j < 4; j++) s += B[j*6+i] * S_vec[j];
+    f[i] = volume * s;
+  }
+  return f;
+}
+
+function computeElementStiffness(geo, B, D) {
+  const volume = 2 * Math.PI * geo.centroidR * geo.area;
+  const DB = new Array(24).fill(0);
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 6; j++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += D[i*4+k] * B[k*6+j];
+      DB[i*6+j] = s;
+    }
+  const K = new Array(36).fill(0);
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 6; j++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += B[k*6+i] * DB[k*6+j];
+      K[i*6+j] = volume * s;
+    }
+  return K;
+}
+
+function spkToVector(S) {
+  return [S[0], S[4], S[8], 0.5*(S[1]+S[3])];
+}
+
+function computeElementStress(geo, U, material) {
+  const grad = computeDisplacementGradients(geo, U);
+  const F = computeDeformationGradient(grad.du_dr, grad.du_dz, grad.dw_dr, grad.dw_dz, grad.u, geo.centroidR, geo.r_on_axis);
+  const C = computeCauchyGreen(F);
+  const S = computeSPK(C, material);
+  const { sigma, J } = computeCauchyStress(F, S);
+  const vm = vonMisesStress(sigma);
+  const ps = principalStresses(sigma);
+  const hyd = hydrostaticPressure(sigma);
+  const W = strainEnergy(C, material);
+  return { S, sigma, J, vonMises: vm, maxPrincipal: ps[0], minPrincipal: ps[2], hydrostatic: hyd, strainEnergy: W };
+}
+
+function computeElementStrainEnergy(geo, U, material) {
+  const volume = 2 * Math.PI * geo.centroidR * geo.area;
+  const grad = computeDisplacementGradients(geo, U);
+  const F = computeDeformationGradient(grad.du_dr, grad.du_dz, grad.dw_dr, grad.dw_dz, grad.u, geo.centroidR, geo.r_on_axis);
+  const C = computeCauchyGreen(F);
+  return volume * strainEnergy(C, material);
+}
+
+// ============================================================
+// === ГЕНЕРАТОРЫ СЕТОК ===
+// ============================================================
+
+function getMeshConfig(density) {
+  if (density === 'coarse') return { radialDiv: 8, axialDiv: 16 };
+  if (density === 'fine')   return { radialDiv: 22, axialDiv: 44 };
+  return { radialDiv: 14, axialDiv: 28 };
+}
+
+function buildStructuredMesh(zValues, rInnerAtZ, rOuterAtZ, radialDiv, height, maxRadius) {
+  const nodes = [];
+  const elements = [];
+  const bottomNodes = [];
+  const topNodes = [];
+  const axialDiv = zValues.length - 1;
+  for (let j = 0; j <= axialDiv; j++) {
+    const z = zValues[j];
+    const rIn = rInnerAtZ(z);
+    const rOut = rOuterAtZ(z);
+    for (let i = 0; i <= radialDiv; i++) {
+      const t = radialDiv === 0 ? 0 : i / radialDiv;
+      const r = rIn + t * (rOut - rIn);
+      const idx = nodes.length;
+      nodes.push({ r, z });
+      if (j === 0) bottomNodes.push(idx);
+      if (j === axialDiv) topNodes.push(idx);
+    }
+  }
+  for (let j = 0; j < axialDiv; j++)
+    for (let i = 0; i < radialDiv; i++) {
+      const n00 = j*(radialDiv+1) + i;
+      const n10 = j*(radialDiv+1) + (i+1);
+      const n01 = (j+1)*(radialDiv+1) + i;
+      const n11 = (j+1)*(radialDiv+1) + (i+1);
+      if ((i+j) % 2 === 0) {
+        elements.push({ nodes: [n00, n10, n11] });
+        elements.push({ nodes: [n00, n11, n01] });
+      } else {
+        elements.push({ nodes: [n00, n10, n01] });
+        elements.push({ nodes: [n10, n11, n01] });
+      }
+    }
+  return { nodes, elements, bottomNodes, topNodes, height, maxRadius };
+}
+
+function generateCylinderMesh(R, H, density) {
+  const cfg = getMeshConfig(density);
+  const zValues = [];
+  for (let j = 0; j <= cfg.axialDiv; j++) zValues.push((H*j)/cfg.axialDiv);
+  return buildStructuredMesh(zValues, () => 0, () => R, cfg.radialDiv, H, R);
+}
+
+function generateHollowCylinderMesh(R_in, R_out, H, density) {
+  const cfg = getMeshConfig(density);
+  const zValues = [];
+  for (let j = 0; j <= cfg.axialDiv; j++) zValues.push((H*j)/cfg.axialDiv);
+  return buildStructuredMesh(zValues, () => R_in, () => R_out, cfg.radialDiv, H, R_out);
+}
+
+function generateTruncatedConeMesh(R_bot, R_top, H, density) {
+  const cfg = getMeshConfig(density);
+  const zValues = [];
+  for (let j = 0; j <= cfg.axialDiv; j++) zValues.push((H*j)/cfg.axialDiv);
+  const rOuterAtZ = (z) => R_bot + (R_top - R_bot) * (z/H);
+  return buildStructuredMesh(zValues, () => 0, rOuterAtZ, cfg.radialDiv, H, Math.max(R_bot, R_top));
+}
+
+function generateHollowTruncatedConeMesh(R_in_bot, R_in_top, R_out_bot, R_out_top, H, density) {
+  const cfg = getMeshConfig(density);
+  const zValues = [];
+  for (let j = 0; j <= cfg.axialDiv; j++) zValues.push((H*j)/cfg.axialDiv);
+  const rInnerAtZ = (z) => R_in_bot + (R_in_top - R_in_bot) * (z/H);
+  const rOuterAtZ = (z) => R_out_bot + (R_out_top - R_out_bot) * (z/H);
+  return buildStructuredMesh(zValues, rInnerAtZ, rOuterAtZ, cfg.radialDiv, H, Math.max(R_out_bot, R_out_top));
+}
+
+function generateCorrugatedMesh(R_in, R_out, H, numWaves, amplitudeR, amplitudeR_in, density) {
+  const cfg = getMeshConfig(density);
+  const axialDiv = Math.max(cfg.axialDiv, numWaves * 8);
+  const zValues = [];
+  for (let j = 0; j <= axialDiv; j++) zValues.push((H*j)/axialDiv);
+  const envelope = (z) => Math.sin((Math.PI * z) / H);
+  const rInnerAtZ = (z) => R_in - amplitudeR_in * envelope(z) * Math.sin((2*Math.PI*numWaves*z)/H);
+  const rOuterAtZ = (z) => R_out + amplitudeR * envelope(z) * Math.sin((2*Math.PI*numWaves*z)/H);
+  return buildStructuredMesh(zValues, rInnerAtZ, rOuterAtZ, cfg.radialDiv, H, R_out + amplitudeR);
+}
+
+function generateMesh(shape, dims, density) {
+  switch (shape) {
+    case 'cylinder': return generateCylinderMesh(dims.R, dims.H, density);
+    case 'hollow-cylinder': return generateHollowCylinderMesh(dims.R_in, dims.R_out, dims.H, density);
+    case 'truncated-cone': return generateTruncatedConeMesh(dims.R_bot, dims.R_top, dims.H, density);
+    case 'hollow-truncated-cone': return generateHollowTruncatedConeMesh(dims.R_in_bot, dims.R_in_top, dims.R_out_bot, dims.R_out_top, dims.H, density);
+    case 'corrugated': return generateCorrugatedMesh(dims.R_in, dims.R_out, dims.H, dims.numWaves, dims.amplitudeR, dims.amplitudeR_in || 0, density);
+    default: throw new Error('Unknown shape: ' + shape);
+  }
+}
+
+// ============================================================
+// === РЕШАТЕЛЬ: CG + NEWTON-RAPHSON ===
+// ============================================================
+
+class SparseMatrix {
+  constructor(n) { this.n = n; this.values = []; this.colIdx = []; this.rowPtr = [0]; }
+  static fromMap(n, entries) {
+    const rows = [];
+    for (let i = 0; i < n; i++) rows.push(new Map());
+    for (const [key, val] of entries) {
+      const i = Math.floor(key / n);
+      const j = key % n;
+      rows[i].set(j, (rows[i].get(j) || 0) + val);
+    }
+    const mat = new SparseMatrix(n);
+    for (let i = 0; i < n; i++) {
+      const re = Array.from(rows[i].entries()).sort((a, b) => a[0] - b[0]);
+      for (const [j, v] of re) { mat.colIdx.push(j); mat.values.push(v); }
+      mat.rowPtr.push(mat.colIdx.length);
+    }
+    return mat;
+  }
+  multiply(x) {
+    const y = new Array(this.n).fill(0);
+    for (let i = 0; i < this.n; i++) {
+      let s = 0;
+      for (let k = this.rowPtr[i]; k < this.rowPtr[i+1]; k++) s += this.values[k] * x[this.colIdx[k]];
+      y[i] = s;
+    }
+    return y;
+  }
+}
+
+function conjugateGradient(A, b, maxIter, tol, fixedDofs) {
+  const n = b.length;
+  const x = new Array(n).fill(0);
+  const diag = new Array(n);
+  for (let i = 0; i < n; i++) {
+    diag[i] = 1;
+    for (let k = A.rowPtr[i]; k < A.rowPtr[i+1]; k++)
+      if (A.colIdx[k] === i) { diag[i] = A.values[k]; break; }
+    if (Math.abs(diag[i]) < 1e-15) diag[i] = 1;
+  }
+  const r = new Array(n);
+  for (let i = 0; i < n; i++) r[i] = (fixedDofs && fixedDofs.has(i)) ? 0 : b[i];
+  const z = new Array(n);
+  for (let i = 0; i < n; i++) z[i] = r[i] / diag[i];
+  const p = [...z];
+  let rzOld = 0;
+  for (let i = 0; i < n; i++) rzOld += r[i] * z[i];
+  if (rzOld < tol*tol) return x;
+  for (let iter = 0; iter < maxIter; iter++) {
+    const Ap = A.multiply(p);
+    if (fixedDofs) for (let i = 0; i < n; i++) if (fixedDofs.has(i)) Ap[i] = 0;
+    let pAp = 0;
+    for (let i = 0; i < n; i++) pAp += p[i] * Ap[i];
+    if (Math.abs(pAp) < 1e-20) break;
+    const alpha = rzOld / pAp;
+    for (let i = 0; i < n; i++) x[i] += alpha * p[i];
+    for (let i = 0; i < n; i++) r[i] -= alpha * Ap[i];
+    for (let i = 0; i < n; i++) z[i] = r[i] / diag[i];
+    let rzNew = 0;
+    for (let i = 0; i < n; i++) rzNew += r[i] * z[i];
+    if (Math.sqrt(rzNew) < tol) break;
+    const beta = rzNew / rzOld;
+    for (let i = 0; i < n; i++) p[i] = z[i] + beta * p[i];
+    rzOld = rzNew;
+  }
+  return x;
+}
+
+function addToMap(map, n, i, j, val) {
+  const key = i * n + j;
+  map.set(key, (map.get(key) || 0) + val);
+}
+
+function computeNonlinearFint(mesh, geos, Bs, displacement, material) {
+  const numDofs = 2 * mesh.nodes.length;
+  const numElements = mesh.elements.length;
+  const Fint = new Array(numDofs).fill(0);
+  let minJ = Infinity;
+  let maxStrain = 0;
+  for (let e = 0; e < numElements; e++) {
+    const geo = geos[e];
+    const B = Bs[e];
+    const elem = mesh.elements[e];
+    const Ue = [];
+    for (let i = 0; i < 3; i++) {
+      Ue.push(displacement[2*elem.nodes[i]]);
+      Ue.push(displacement[2*elem.nodes[i]+1]);
+    }
+    const grad = computeDisplacementGradients(geo, Ue);
+    const F = computeDeformationGradient(grad.du_dr, grad.du_dz, grad.dw_dr, grad.dw_dz, grad.u, geo.centroidR, geo.r_on_axis);
+    const J = mat3Det(F);
+    if (J < minJ) minJ = J;
+    const strain = Math.max(Math.abs(grad.du_dr), Math.abs(grad.du_dz), Math.abs(grad.dw_dr), Math.abs(grad.dw_dz));
+    if (strain > maxStrain) maxStrain = strain;
+    const C = computeCauchyGreen(F);
+    const S = computeSPK(C, material);
+    const S_vec = spkToVector(S);
+    const fe = computeElementInternalForce(geo, B, S_vec);
+    const dofs = [];
+    for (let i = 0; i < 3; i++) {
+      dofs.push(2*elem.nodes[i]);
+      dofs.push(2*elem.nodes[i]+1);
+    }
+    for (let i = 0; i < 6; i++) Fint[dofs[i]] += fe[i];
+  }
+  return { Fint, minJ, maxStrain };
+}
+
+// Main solver
+function solveFEM(mesh, material, maxCompressionRatio, numSteps) {
+  const numNodes = mesh.nodes.length;
+  const numDofs = 2 * numNodes;
+  const numElements = mesh.elements.length;
+
+  // Precompute geometries and B matrices
+  const geos = [];
+  const Bs = [];
+  for (let e = 0; e < numElements; e++) {
+    geos.push(computeElementGeometry(mesh.nodes, mesh.elements[e]));
+    Bs.push(computeBMatrix(geos[e]));
+  }
+
+  // Assemble stiffness matrix
+  const D = initialAxisymmetricDMatrix(material);
+  const stiffnessMap = new Map();
+  for (let e = 0; e < numElements; e++) {
+    const geo = geos[e];
+    const B = Bs[e];
+    const Ke = computeElementStiffness(geo, B, D);
+    const elem = mesh.elements[e];
+    const dofs = [];
+    for (let i = 0; i < 3; i++) {
+      dofs.push(2*elem.nodes[i]);
+      dofs.push(2*elem.nodes[i]+1);
+    }
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 6; j++) addToMap(stiffnessMap, numDofs, dofs[i], dofs[j], Ke[i*6+j]);
+  }
+  const K = SparseMatrix.fromMap(numDofs, stiffnessMap);
+
+  // Boundary conditions: only bottom fully fixed, top w prescribed (u free), axis u=0
+  const fixedDofs = new Set();
+  for (const idx of mesh.bottomNodes) {
+    fixedDofs.add(2*idx);
+    fixedDofs.add(2*idx+1);
+  }
+  for (const idx of mesh.topNodes) fixedDofs.add(2*idx+1);
+  for (let i = 0; i < numNodes; i++)
+    if (mesh.nodes[i].r < 1e-10) fixedDofs.add(2*i);
+
+  // Top area for pressure
+  let topArea = 0;
+  const topNodeSet = new Set(mesh.topNodes);
+  for (let e = 0; e < numElements; e++) {
+    const elem = mesh.elements[e];
+    const topCount = elem.nodes.filter(n => topNodeSet.has(n)).length;
+    if (topCount >= 2) {
+      const nodesOnTop = elem.nodes.filter(n => topNodeSet.has(n));
+      if (nodesOnTop.length >= 2) {
+        const n1 = mesh.nodes[nodesOnTop[0]];
+        const n2 = mesh.nodes[nodesOnTop[1]];
+        topArea += Math.PI * Math.abs(n2.r*n2.r - n1.r*n1.r);
+      }
+    }
+  }
+  if (topArea < 1e-6) topArea = Math.PI * mesh.maxRadius * mesh.maxRadius;
+
+  // Incremental loading
+  const totalCompression = maxCompressionRatio * mesh.height;
+  const stepSize = totalCompression / numSteps;
+  const displacement = new Array(numDofs).fill(0);
+  const forceDisplacement = [];
+  const snapshots = [];
+  let totalIterations = 0;
+  let finalConverged = true;
+  let currentDisp = 0;       // текущая достигнутая осадка [мм]
+  const targetTotalDisp = -maxCompressionRatio * mesh.height; // целевая осадка (отрицательная)
+  let stepIndex = 0;          // счётчик успешных шагов
+
+  // Адаптивное управление шагом: если шаг не сходится - дробим его
+  // Минимальный шаг — 1/8 от исходного, чтобы не зависнуть
+  const minStepFactor = 0.125;
+  let currentStepSize = stepSize;
+
+  while (currentDisp > targetTotalDisp + 1e-6 && stepIndex < numSteps * 4) {
+    // Не превышаем цель
+    let nextDisp = currentDisp - currentStepSize;
+    if (nextDisp < targetTotalDisp) nextDisp = targetTotalDisp;
+    const actualDelta = nextDisp - currentDisp; // отрицательное число
+    currentDisp = nextDisp;
+    stepIndex++;
+
+    // Устанавливаем предписанное перемещение верхних узлов
+    for (const idx of mesh.topNodes) displacement[2*idx+1] = currentDisp;
+
+    // Сохраняем состояние до попытки шага (для отката при неудаче)
+    const dispBeforeStep = [...displacement];
+
+    // === ЛИНЕЙНЫЙ ПРЕДИКТОР ===
+    const Ku = K.multiply(displacement);
+    const rhsLinear = new Array(numDofs).fill(0);
+    for (let i = 0; i < numDofs; i++) {
+      if (fixedDofs.has(i)) continue;
+      rhsLinear[i] = -Ku[i];
+    }
+    const duLinear = conjugateGradient(K, rhsLinear, 1500, 1e-8, fixedDofs);
+    for (let i = 0; i < numDofs; i++) {
+      if (fixedDofs.has(i)) continue;
+      displacement[i] += duLinear[i];
+    }
+
+    // === НЬЮТОН-РАФСОН ===
+    let iter = 0;
+    const maxIter = 10;
+    const tol = 5e-3;
+    let converged = false;
+    let bestDisp = [...displacement];
+    let bestResidualNorm = Infinity;
+    let newtonSuccess = false;
+
+    for (iter = 1; iter <= maxIter; iter++) {
+      totalIterations++;
+      const { Fint, minJ, maxStrain } = computeNonlinearFint(mesh, geos, Bs, displacement, material);
+      if (minJ < 0 || isNaN(minJ)) {
+        for (let i = 0; i < numDofs; i++) displacement[i] = bestDisp[i];
+        break;
+      }
+      const residual = new Array(numDofs).fill(0);
+      let residualNorm = 0, forceNorm = 0;
+      for (let i = 0; i < numDofs; i++) {
+        if (fixedDofs.has(i)) continue;
+        residual[i] = -Fint[i];
+        residualNorm += residual[i]*residual[i];
+        forceNorm += Fint[i]*Fint[i];
+      }
+      residualNorm = Math.sqrt(residualNorm);
+      forceNorm = Math.sqrt(forceNorm);
+      if (residualNorm < bestResidualNorm && minJ > 0.05 && !isNaN(minJ)) {
+        bestResidualNorm = residualNorm;
+        bestDisp = [...displacement];
+        newtonSuccess = true;
+      }
+      if (residualNorm < tol * Math.max(forceNorm, 1e-3)) { converged = true; break; }
+      if (maxStrain > 0.6) break;
+      let relax;
+      if (maxStrain > 0.3) relax = 0.08;
+      else if (maxStrain > 0.18) relax = 0.15;
+      else if (maxStrain > 0.10) relax = 0.25;
+      else relax = 0.5;
+      const du = conjugateGradient(K, residual, 1000, 1e-7, fixedDofs);
+      let maxDu = 0;
+      for (let i = 0; i < numDofs; i++) {
+        if (fixedDofs.has(i)) continue;
+        if (Math.abs(du[i]) > maxDu) maxDu = Math.abs(du[i]);
+      }
+      const maxAllowedDu = Math.abs(actualDelta) * 0.3;
+      if (maxDu * relax > maxAllowedDu) relax = Math.max(0.02, maxAllowedDu / maxDu);
+      const trialDisp = [...displacement];
+      for (let i = 0; i < numDofs; i++) {
+        if (fixedDofs.has(i)) continue;
+        trialDisp[i] += relax * du[i];
+      }
+      let hasProblem = false;
+      for (let e = 0; e < numElements; e++) {
+        const geo = geos[e];
+        const elem = mesh.elements[e];
+        const Ue = [];
+        for (let i = 0; i < 3; i++) {
+          Ue.push(trialDisp[2*elem.nodes[i]]);
+          Ue.push(trialDisp[2*elem.nodes[i]+1]);
+        }
+        const grad = computeDisplacementGradients(geo, Ue);
+        const strain = Math.max(Math.abs(grad.du_dr), Math.abs(grad.du_dz), Math.abs(grad.dw_dr), Math.abs(grad.dw_dz));
+        const F = computeDeformationGradient(grad.du_dr, grad.du_dz, grad.dw_dr, grad.dw_dz, grad.u, geo.centroidR, geo.r_on_axis);
+        const J = mat3Det(F);
+        if (J < 0.05 || isNaN(J) || strain > 0.7) { hasProblem = true; break; }
+      }
+      if (hasProblem) {
+        relax *= 0.3;
+        if (relax < 0.01) break;
+        for (let i = 0; i < numDofs; i++) {
+          if (fixedDofs.has(i)) continue;
+          displacement[i] += relax * du[i];
+        }
+      } else {
+        for (let i = 0; i < numDofs; i++) displacement[i] = trialDisp[i];
+      }
+    }
+
+    if (!converged && newtonSuccess) {
+      for (let i = 0; i < numDofs; i++) displacement[i] = bestDisp[i];
+    }
+
+    // Проверка валидности результата
+    let stepValid = false;
+    if (!converged) {
+      const check = computeNonlinearFint(mesh, geos, Bs, displacement, material);
+      let allValid = check.minJ > 0 && !isNaN(check.minJ);
+      let totalF = 0;
+      for (let i = 0; i < numDofs; i++) {
+        if (topNodeSet.has(Math.floor(i/2)) && i % 2 === 1) totalF -= check.Fint[i];
+        if (isNaN(check.Fint[i]) || !isFinite(check.Fint[i])) { allValid = false; break; }
+      }
+      if (allValid && totalF >= 0 && isFinite(totalF)) {
+        converged = true;
+        stepValid = true;
+      }
+    } else {
+      stepValid = true;
+    }
+
+    // АДАПТИВНОЕ УПРАВЛЕНИЕ ШАГОМ
+    if (!stepValid) {
+      // Шаг не удался - откатываемся и уменьшаем шаг
+      for (let i = 0; i < numDofs; i++) displacement[i] = dispBeforeStep[i];
+      currentDisp = dispBeforeStep[mesh.topNodes[0] * 2 + 1]; // восстанавливаем осадку
+      finalConverged = false;
+
+      if (currentStepSize * minStepFactor > stepSize * minStepFactor * 0.99) {
+        // Уменьшаем шаг вдвое, но не ниже минимума
+        currentStepSize = Math.max(stepSize * minStepFactor, currentStepSize * 0.5);
+      } else {
+        // Уже на минимальном шаге и не сходится - выходим
+        break;
+      }
+      // Не сохраняем точку F-δ для этого шага (он провален)
+      continue;
+    } else if (converged && bestResidualNorm < tol * 0.5 && currentStepSize < stepSize) {
+      // Хорошая сходимость - можно вернуть шаг к норме
+      currentStepSize = Math.min(stepSize, currentStepSize * 1.5);
+    }
+
+    // === Вычисление реакции (силы на верхней грани) ===
+    const finalFint = computeNonlinearFint(mesh, geos, Bs, displacement, material).Fint;
+    let totalForce = 0;
+    for (let i = 0; i < numDofs; i++) {
+      if (topNodeSet.has(Math.floor(i/2)) && i % 2 === 1) totalForce -= finalFint[i];
+    }
+    const displacement_mm = Math.abs(currentDisp);
+    const compressionRatio = displacement_mm / mesh.height;
+    const pressure = topArea > 0 ? totalForce / topArea : 0;
+
+    // Volumetric strain
+    let totalVol = 0, weightedVolStrain = 0;
+    for (let e = 0; e < numElements; e++) {
+      const geo = geos[e];
+      const vol = 2 * Math.PI * geo.centroidR * geo.area;
+      const elem = mesh.elements[e];
+      const Ue = [];
+      for (let i = 0; i < 3; i++) {
+        Ue.push(displacement[2*elem.nodes[i]]);
+        Ue.push(displacement[2*elem.nodes[i]+1]);
+      }
+      const grad = computeDisplacementGradients(geo, Ue);
+      const F = computeDeformationGradient(grad.du_dr, grad.du_dz, grad.dw_dr, grad.dw_dz, grad.u, geo.centroidR, geo.r_on_axis);
+      const J = mat3Det(F);
+      weightedVolStrain += (J - 1) * vol;
+      totalVol += vol;
+    }
+    const avgVolStrain = totalVol > 0 ? weightedVolStrain / totalVol : 0;
+
+    forceDisplacement.push({
+      step: stepIndex, displacement: displacement_mm, compressionRatio, force: totalForce,
+      pressure, volumetricStrain: avgVolStrain, converged, iterations: Math.max(0, iter-1)
+    });
+
+    // Snapshot for animation
+    const snapDeformed = mesh.nodes.map((n, i) => ({ r: n.r + displacement[2*i], z: n.z + displacement[2*i+1] }));
+    const snapStress = [];
+    for (let e = 0; e < numElements; e++) {
+      const elem = mesh.elements[e];
+      const geo = geos[e];
+      const Ue = [];
+      for (let i = 0; i < 3; i++) {
+        Ue.push(displacement[2*elem.nodes[i]]);
+        Ue.push(displacement[2*elem.nodes[i]+1]);
+      }
+      const stress = computeElementStress(geo, Ue, material);
+      snapStress.push({
+        elementId: e, centroidR: geo.centroidR, centroidZ: geo.centroidZ,
+        vonMises: isNaN(stress.vonMises) ? 0 : stress.vonMises,
+        sRR: isNaN(stress.sigma[0]) ? 0 : stress.sigma[0],
+        sZZ: isNaN(stress.sigma[4]) ? 0 : stress.sigma[4],
+        sTT: isNaN(stress.sigma[8]) ? 0 : stress.sigma[8],
+        sRZ: isNaN(0.5*(stress.sigma[1]+stress.sigma[3])) ? 0 : 0.5*(stress.sigma[1]+stress.sigma[3]),
+        maxPrincipal: isNaN(stress.maxPrincipal) ? 0 : stress.maxPrincipal,
+        minPrincipal: isNaN(stress.minPrincipal) ? 0 : stress.minPrincipal,
+        hydrostatic: isNaN(stress.hydrostatic) ? 0 : stress.hydrostatic
+      });
+    }
+    snapshots.push({ step: stepIndex, displacement: displacement_mm, compressionRatio, force: totalForce, deformedNodes: snapDeformed, stressField: snapStress });
+  }
+
+  // Smoothing of F-delta curve
+  if (forceDisplacement.length > 3) {
+    for (let i = 1; i < forceDisplacement.length - 1; i++) {
+      const prev = forceDisplacement[i-1].force;
+      const curr = forceDisplacement[i].force;
+      const next = forceDisplacement[i+1].force;
+      const slope1 = curr - prev;
+      const slope2 = next - curr;
+      if (curr < prev*0.5 && next > curr*1.5) {
+        const nf = (prev + next) / 2;
+        forceDisplacement[i].force = nf;
+        forceDisplacement[i].pressure = topArea > 0 ? nf/topArea : 0;
+        if (snapshots[i]) snapshots[i].force = nf;
+      } else if (Math.abs(slope1) > 3*Math.abs(slope2) && slope1 > slope2*2) {
+        const nf = prev + (next - prev) * 0.5;
+        forceDisplacement[i].force = nf;
+        forceDisplacement[i].pressure = topArea > 0 ? nf/topArea : 0;
+        if (snapshots[i]) snapshots[i].force = nf;
+      }
+    }
+    for (let i = 1; i < forceDisplacement.length; i++) {
+      if (forceDisplacement[i].force < forceDisplacement[i-1].force * 0.7) {
+        const prev = forceDisplacement[i-1].force;
+        const next = i+1 < forceDisplacement.length ? forceDisplacement[i+1].force : prev*1.5;
+        const nf = prev + (next - prev) * 0.3;
+        forceDisplacement[i].force = nf;
+        forceDisplacement[i].pressure = topArea > 0 ? nf/topArea : 0;
+        if (snapshots[i]) snapshots[i].force = nf;
+      }
+    }
+  }
+
+  // Final stresses
+  const stressField = [];
+  let maxVM = 0, maxP1 = -Infinity, minP3 = Infinity, totalStrainEnergy = 0;
+  for (let e = 0; e < numElements; e++) {
+    const elem = mesh.elements[e];
+    const geo = geos[e];
+    const Ue = [];
+    for (let i = 0; i < 3; i++) {
+      Ue.push(displacement[2*elem.nodes[i]]);
+      Ue.push(displacement[2*elem.nodes[i]+1]);
+    }
+    const stress = computeElementStress(geo, Ue, material);
+    stressField.push({
+      elementId: e, centroidR: geo.centroidR, centroidZ: geo.centroidZ,
+      vonMises: isNaN(stress.vonMises) ? 0 : stress.vonMises,
+      sRR: isNaN(stress.sigma[0]) ? 0 : stress.sigma[0],
+      sZZ: isNaN(stress.sigma[4]) ? 0 : stress.sigma[4],
+      sTT: isNaN(stress.sigma[8]) ? 0 : stress.sigma[8],
+      sRZ: isNaN(0.5*(stress.sigma[1]+stress.sigma[3])) ? 0 : 0.5*(stress.sigma[1]+stress.sigma[3]),
+      maxPrincipal: isNaN(stress.maxPrincipal) ? 0 : stress.maxPrincipal,
+      minPrincipal: isNaN(stress.minPrincipal) ? 0 : stress.minPrincipal,
+      hydrostatic: isNaN(stress.hydrostatic) ? 0 : stress.hydrostatic
+    });
+    if (!isNaN(stress.vonMises)) maxVM = Math.max(maxVM, stress.vonMises);
+    if (!isNaN(stress.maxPrincipal)) maxP1 = Math.max(maxP1, stress.maxPrincipal);
+    if (!isNaN(stress.minPrincipal)) minP3 = Math.min(minP3, stress.minPrincipal);
+    totalStrainEnergy += computeElementStrainEnergy(geo, Ue, material);
+  }
+
+  const deformedNodes = mesh.nodes.map((n, i) => ({ r: n.r + displacement[2*i], z: n.z + displacement[2*i+1] }));
+
+  return {
+    mesh: { nodes: mesh.nodes, elements: mesh.elements, deformedNodes, bottomNodes: mesh.bottomNodes, topNodes: mesh.topNodes, height: mesh.height, maxRadius: mesh.maxRadius },
+    stressField, forceDisplacement, snapshots,
+    finalState: {
+      displacement: forceDisplacement.length > 0 ? forceDisplacement[forceDisplacement.length-1].displacement : 0,
+      force: forceDisplacement.length > 0 ? forceDisplacement[forceDisplacement.length-1].force : 0,
+      maxVonMises: maxVM,
+      maxPrincipal: maxP1 === -Infinity ? 0 : maxP1,
+      minPrincipal: minP3 === Infinity ? 0 : minP3,
+      converged: finalConverged,
+      totalStrainEnergy
+    },
+    stats: { numNodes, numElements, numSteps, totalIterations }
+  };
+}
+
+// ============================================================
+// === БАЗА МАТЕРИАЛОВ И ФОРМ ===
+// ============================================================
+
+function deriveMaterial(id, name, category, type, C10, C01, K_ratio, hardness, description, ultimateStress, elongationAtBreak) {
+  const shearModulus = 2 * (C10 + C01);
+  const bulkModulus = shearModulus * K_ratio;
+  const poissonRatio = (3*bulkModulus - 2*shearModulus) / (2 * (3*bulkModulus + shearModulus));
+  const youngModulus = 2 * shearModulus * (1 + poissonRatio);
+  const allowableStress = ultimateStress / 3.5;
+  const allowableStressFatigue = allowableStress * 0.45;
+  return { id, name, category, type, C10, C01, K: bulkModulus, shearModulus, bulkModulus, poissonRatio, youngModulus, hardness, description, allowableStress, allowableStressFatigue, ultimateStress, elongationAtBreak };
+}
+
+const MATERIALS = [
+  deriveMaterial('rubber-40sha', 'Резина 40 Шор А', 'rubber', 'mooney-rivlin', 0.29, 0.07, 30, '40 ShA', 'Натуральный бутадиен-стирольный каучук (СКС/БСК), типичный для легковых автомобилей. Твёрдость по Шору А 40.', 10, 350),
+  deriveMaterial('rubber-50sha', 'Резина 50 Шор А', 'rubber', 'mooney-rivlin', 0.45, 0.11, 30, '50 ShA', 'Бутадиен-нитрильный каучук (БНК/SKN), среднетвёрдая резина для буферов сжатия и сайлентблоков.', 14, 300),
+  deriveMaterial('rubber-60sha', 'Резина 60 Шор А', 'rubber', 'mooney-rivlin', 0.69, 0.16, 30, '60 ShA', 'Хлоропреновый каучук (CR/неопрен), повышенная твёрдость для грузовых автомобилей и внедорожников.', 18, 280),
+  deriveMaterial('rubber-70sha', 'Резина 70 Шор А', 'rubber', 'neo-hookean', 1.20, 0.0, 30, '70 ShA', 'Этилен-пропиленовый каучук (EPDM), твёрдая резина для тяжёлых условий эксплуатации.', 22, 250),
+  deriveMaterial('rubber-nat', 'Натуральный каучук (NR)', 'rubber', 'mooney-rivlin', 0.34, 0.09, 40, '45 ShA', 'Натуральный изопреновый каучук (NR/IR), высокая эластичность и усталостная прочность.', 25, 500),
+  deriveMaterial('pu-80sha', 'Полиуретан 80 Шор А', 'polyurethane', 'mooney-rivlin', 2.20, 0.55, 50, '80 ShA', 'Полиуретан на основе сложного эфира (PU-ester), твёрдый. Применяется в спортивных и тюнинговых подвесках.', 35, 450),
+  deriveMaterial('pu-90sha', 'Полиуретан 90 Шор А', 'polyurethane', 'mooney-rivlin', 4.50, 1.10, 60, '90 ShA', 'Высокотвёрдый полиуретан для спортивных подвесок и тяжёлых условий эксплуатации.', 45, 400),
+  deriveMaterial('pu-55shd', 'Полиуретан 55 Шор D', 'polyurethane', 'neo-hookean', 9.50, 0.0, 80, '55 ShD', 'Полиуретан твёрдостью по Шору D, для экстремальных нагрузок.', 55, 300),
+  deriveMaterial('pu-soft', 'Мягкий полиуретан 60 Шор А', 'polyurethane', 'mooney-rivlin', 0.85, 0.21, 40, '60 ShA', 'Мягкий полиуретан на основе простого эфира (PU-ether), хорошая гидролитическая стойкость.', 28, 500)
+];
+
+const SHAPES = [
+  { id: 'cylinder', name: 'Цилиндр', description: 'Сплошной цилиндрический буфер. Простая конструкция, применяется в легковых автомобилях для ограничения хода отбоя и сжатия.',
+    dimensions: [
+      { key: 'R', label: 'Радиус R', unit: 'мм', default: 25, min: 5, max: 80, step: 1 },
+      { key: 'H', label: 'Высота H', unit: 'мм', default: 50, min: 10, max: 200, step: 1 }
+    ]
+  },
+  { id: 'hollow-cylinder', name: 'Полый цилиндр', description: 'Цилиндрическая втулка. Применяется в амортизаторах и упругих элементах, устанавливается на штоке или вокруг направляющей.',
+    dimensions: [
+      { key: 'R_in', label: 'Внутренний радиус Rв', unit: 'мм', default: 8, min: 2, max: 50, step: 0.5 },
+      { key: 'R_out', label: 'Внешний радиус Rн', unit: 'мм', default: 22, min: 5, max: 80, step: 0.5 },
+      { key: 'H', label: 'Высота H', unit: 'мм', default: 50, min: 10, max: 200, step: 1 }
+    ]
+  },
+  { id: 'truncated-cone', name: 'Усечённый конус', description: 'Буфер с переменным радиусом по высоте. Коническая форма даёт прогрессивную упругую характеристику — жёсткость растёт с увеличением сжатия.',
+    dimensions: [
+      { key: 'R_bot', label: 'Радиус основания Rн', unit: 'мм', default: 32, min: 8, max: 80, step: 1 },
+      { key: 'R_top', label: 'Радиус вершины Rв', unit: 'мм', default: 18, min: 4, max: 60, step: 1 },
+      { key: 'H', label: 'Высота H', unit: 'мм', default: 55, min: 15, max: 200, step: 1 }
+    ]
+  },
+  { id: 'hollow-truncated-cone', name: 'Полый усечённый конус', description: 'Полая коническая втулка. Облегчённая конструкция с прогрессивной характеристикой, применяется в пневматических и адаптивных подвесках.',
+    dimensions: [
+      { key: 'R_in_bot', label: 'Внутренний радиус снизу Rвн', unit: 'мм', default: 10, min: 2, max: 50, step: 0.5 },
+      { key: 'R_in_top', label: 'Внутренний радиус сверху Rвв', unit: 'мм', default: 6, min: 1, max: 40, step: 0.5 },
+      { key: 'R_out_bot', label: 'Внешний радиус снизу Rнн', unit: 'мм', default: 30, min: 8, max: 80, step: 0.5 },
+      { key: 'R_out_top', label: 'Внешний радиус сверху Rнв', unit: 'мм', default: 22, min: 5, max: 70, step: 0.5 },
+      { key: 'H', label: 'Высота H', unit: 'мм', default: 60, min: 15, max: 200, step: 1 }
+    ]
+  },
+  { id: 'corrugated', name: 'Полый гофрированный цилиндр', description: 'Гофрированная (ребристая) втулка. Гофры создают зоны повышенной податливости, обеспечивая сложную нелинейную упругую характеристику. Применяется в грузовых автомобилях и прицепах.',
+    dimensions: [
+      { key: 'R_in', label: 'Средний внутренний радиус Rв', unit: 'мм', default: 14, min: 3, max: 50, step: 0.5 },
+      { key: 'R_out', label: 'Средний внешний радиус Rн', unit: 'мм', default: 32, min: 8, max: 80, step: 0.5 },
+      { key: 'H', label: 'Высота H', unit: 'мм', default: 70, min: 20, max: 200, step: 1 },
+      { key: 'numWaves', label: 'Количество гофр', unit: 'шт', default: 3, min: 1, max: 8, step: 1 },
+      { key: 'amplitudeR', label: 'Амплитуда гофры снаружи', unit: 'мм', default: 4, min: 0, max: 15, step: 0.5 },
+      { key: 'amplitudeR_in', label: 'Амплитуда гофры внутри', unit: 'мм', default: 0, min: 0, max: 10, step: 0.5 }
+    ]
+  }
+];
+
+function getMaterialById(id) { return MATERIALS.find(m => m.id === id) || MATERIALS[0]; }
+function getShapeById(id) { return SHAPES.find(s => s.id === id) || SHAPES[0]; }
+function getDefaultDimensions(shapeId) {
+  const s = getShapeById(shapeId);
+  const d = {};
+  for (const dim of s.dimensions) d[dim.key] = dim.default;
+  return d;
+}
+
+// ============================================================
+// === UI: СОСТОЯНИЕ И РЕНДЕРИНГ ===
+// ============================================================
+
+const state = {
+  shape: 'cylinder',
+  dimensions: getDefaultDimensions('cylinder'),
+  materialId: MATERIALS[1].id,
+  maxCompressionRatio: 0.5,
+  numSteps: 15,
+  meshDensity: 'medium',
+  stressType: 'vonMises',
+  showDeformed: true,
+  showOriginal: true,
+  deformationScale: 1,
+  result: null,
+  loading: false,
+  animStep: 0,
+  animPlaying: false,
+  animSpeed: 1,
+  activeTab: 'stress',
+  chartView: 'force',
+  useManualScale: false,
+  manualScaleMax: null,
+  useManualScaleAnim: false,
+  manualScaleMaxAnim: null
+};
+
+const STRESS_TYPES = [
+  { value: 'vonMises', label: 'σ Мизеса (эквивалентное)' },
+  { value: 'maxPrincipal', label: 'σ₁ (макс. главное)' },
+  { value: 'minPrincipal', label: 'σ₃ (мин. главное)' },
+  { value: 'sRR', label: 'σ_rr (радиальное)' },
+  { value: 'sZZ', label: 'σ_zz (осевое)' },
+  { value: 'sTT', label: 'σ_θθ (окружное)' },
+  { value: 'hydrostatic', label: 'p (гидростатическое)' }
+];
+
+function showToast(message, duration = 3000) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// Populate selects
+function populateShapeSelect() {
+  const sel = document.getElementById('shape');
+  sel.innerHTML = SHAPES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  sel.value = state.shape;
+  document.getElementById('shapeDesc').textContent = getShapeById(state.shape).description;
+}
+
+function populateMaterialSelect() {
+  const sel = document.getElementById('material');
+  sel.innerHTML = MATERIALS.map(m => `<option value="${m.id}">${m.name} (${m.hardness})</option>`).join('');
+  sel.value = state.materialId;
+  updateMaterialInfo();
+}
+
+function updateMaterialInfo() {
+  const m = getMaterialById(state.materialId);
+  document.getElementById('materialDesc').textContent = m.description;
+  document.getElementById('materialInfo').innerHTML = `
+    <div class="info-cell"><div class="key">Модель</div><div class="val">${m.type === 'neo-hookean' ? 'Neo-Hookean' : 'Mooney-Rivlin'}</div></div>
+    <div class="info-cell"><div class="key">C₁₀ / C₀₁</div><div class="val">${m.C10} / ${m.C01} МПа</div></div>
+    <div class="info-cell"><div class="key">μ (сдвиг)</div><div class="val">${m.shearModulus.toFixed(2)} МПа</div></div>
+    <div class="info-cell"><div class="key">K (объёмный)</div><div class="val">${m.bulkModulus.toFixed(0)} МПа</div></div>
+    <div class="info-cell"><div class="key">E</div><div class="val">${m.youngModulus.toFixed(2)} МПа</div></div>
+    <div class="info-cell"><div class="key">ν</div><div class="val">${m.poissonRatio.toFixed(4)}</div></div>
+    <div class="info-cell danger"><div class="key">[σ] статич.</div><div class="val">${m.allowableStress.toFixed(2)} МПа</div></div>
+    <div class="info-cell warning"><div class="key">[σ] устал.</div><div class="val">${m.allowableStressFatigue.toFixed(2)} МПа</div></div>
+    <div class="info-cell"><div class="key">σв (прочн.)</div><div class="val">${m.ultimateStress.toFixed(1)} МПа</div></div>
+    <div class="info-cell"><div class="key">ε разрыв</div><div class="val">${m.elongationAtBreak}%</div></div>
+  `;
+  document.getElementById('materialHint').innerHTML = `[σ]стат = σв/3.5 — допускаемое напряжение для статической прочности (запас 3.5). [σ]уст = 0.45·[σ]стат — допускаемое напряжение при усталостном нагружении (циклы &gt; 10⁵).`;
+}
+
+function renderDimensions() {
+  const shape = getShapeById(state.shape);
+  const body = document.getElementById('dimensionsBody');
+  body.innerHTML = shape.dimensions.map(dim => {
+    const val = state.dimensions[dim.key] ?? dim.default;
+    return `
+      <div class="dim-row">
+        <div class="head">
+          <label>${dim.label}</label>
+          <span class="badge">${dim.min}–${dim.max} ${dim.unit}</span>
+        </div>
+        <div class="input-group">
+          <input type="number" data-dim="${dim.key}" value="${val}" min="${dim.min}" max="${dim.max}" step="${dim.step}">
+          <span>${dim.unit}</span>
+        </div>
+        <input type="range" data-dim-slider="${dim.key}" min="${dim.min}" max="${dim.max}" step="${dim.step}" value="${val}">
+      </div>
+    `;
+  }).join('');
+  // Wire up events
+  body.querySelectorAll('input[type=number]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) {
+        state.dimensions[e.target.dataset.dim] = v;
+        const slider = body.querySelector(`input[data-dim-slider="${e.target.dataset.dim}"]`);
+        if (slider) slider.value = v;
+      }
+    });
+  });
+  body.querySelectorAll('input[type=range]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      state.dimensions[e.target.dataset.dimSlider] = v;
+      const num = body.querySelector(`input[data-dim="${e.target.dataset.dimSlider}"]`);
+      if (num) num.value = v;
+    });
+  });
+}
+
+// ============================================================
+// === ВЫЧИСЛЕНИЕ ===
+// ============================================================
+
+async function calculate() {
+  state.loading = true;
+  const btn = document.getElementById('calcBtn');
+  const btnIcon = document.getElementById('calcBtnIcon');
+  const btnText = document.getElementById('calcBtnText');
+  btn.disabled = true;
+  btnIcon.innerHTML = '<span class="spinner"></span>';
+  btnText.textContent = 'Идёт расчёт...';
+
+  // Give UI a chance to update
+  await new Promise(r => setTimeout(r, 50));
+
+  try {
+    const shape = state.shape;
+    const material = getMaterialById(state.materialId);
+    const dimensions = { ...getDefaultDimensions(shape), ...state.dimensions };
+
+    // Validation
+    if (shape === 'hollow-cylinder' && dimensions.R_in >= dimensions.R_out) {
+      throw new Error('Внутренний радиус должен быть меньше внешнего');
+    }
+    if (shape === 'hollow-truncated-cone' && (dimensions.R_in_bot >= dimensions.R_out_bot || dimensions.R_in_top >= dimensions.R_out_top)) {
+      throw new Error('Внутренний радиус должен быть меньше внешнего на обоих торцах');
+    }
+    if (shape === 'corrugated' && dimensions.R_in >= dimensions.R_out) {
+      throw new Error('Средний внутренний радиус должен быть меньше внешнего');
+    }
+
+    // Build mesh and solve
+    const mesh = generateMesh(shape, dimensions, state.meshDensity);
+    const t0 = performance.now();
+    const result = solveFEM(mesh, material, state.maxCompressionRatio, state.numSteps);
+    result.material = material;
+    result.shape = shape;
+    result.dimensions = dimensions;
+    result.stats.computationTimeMs = performance.now() - t0;
+
+    // Compute safety factors
+    const maxVM = result.finalState.maxVonMises;
+    result.finalState.safetyFactorStatic = maxVM > 0 ? material.allowableStress / maxVM : 99.9;
+    result.finalState.safetyFactorFatigue = maxVM > 0 ? material.allowableStressFatigue / maxVM : 99.9;
+    result.finalState.stressUtilization = material.allowableStress > 0 ? (maxVM / material.allowableStress) * 100 : 0;
+
+    state.result = result;
+    state.animStep = result.snapshots.length - 1;
+    state.animPlaying = false;
+    state.activeTab = 'stress';
+    renderResults();
+    if (!result.finalState.converged) {
+      showToast('Внимание: не все шаги сошлись. Результат может быть неточным.');
+    } else {
+      showToast(`Расчёт завершён за ${(result.stats.computationTimeMs/1000).toFixed(2)} с`);
+    }
+  } catch (e) {
+    showToast('Ошибка: ' + e.message, 5000);
+    console.error(e);
+  } finally {
+    state.loading = false;
+    btn.disabled = false;
+    btnIcon.textContent = '⚙';
+    btnText.textContent = 'Выполнить расчёт';
+  }
+}
+
+// ============================================================
+// === РЕНДЕРИНГ РЕЗУЛЬТАТОВ ===
+// ============================================================
+
+function renderResults() {
+  const area = document.getElementById('resultsArea');
+  const r = state.result;
+  if (!r) {
+    area.innerHTML = `
+      <div class="empty">
+        <div class="icon">⚙</div>
+        <h2>Результаты появятся здесь</h2>
+        <p>Задайте параметры буфера и нажмите «Выполнить расчёт».</p>
+      </div>
+    `;
+    return;
+  }
+
+  const lastPt = r.forceDisplacement[r.forceDisplacement.length-1];
+  const fs = r.finalState;
+  const utilFatigue = r.material.allowableStressFatigue > 0 ? (fs.maxVonMises / r.material.allowableStressFatigue) * 100 : 0;
+  const staticOk = fs.stressUtilization < 80;
+  const staticWarn = fs.stressUtilization >= 80 && fs.stressUtilization <= 100;
+  const fatigueOk = utilFatigue < 100;
+  const fatigueWarn = utilFatigue >= 100 && utilFatigue <= 150;
+  const overallClass = (staticOk && fatigueOk) ? 'ok' : (staticWarn || fatigueWarn ? 'warning' : 'fail');
+  const statusIcon = (staticOk && fatigueOk) ? '✓' : '⚠';
+
+  area.innerHTML = `
+    <div class="summary">
+      <div class="summary-card">
+        <div class="lbl">Сила при max сжатии</div>
+        <div class="val">${fs.force.toFixed(1)} Н</div>
+        <div class="sub">${(fs.force/1000).toFixed(2)} кН</div>
+      </div>
+      <div class="summary-card">
+        <div class="lbl">Max σ Мизеса</div>
+        <div class="val">${fs.maxVonMises.toFixed(2)} МПа</div>
+        <div class="sub">σ₁=${fs.maxPrincipal.toFixed(2)}, σ₃=${fs.minPrincipal.toFixed(2)} МПа</div>
+      </div>
+      <div class="summary-card">
+        <div class="lbl">Сжатие</div>
+        <div class="val">${fs.displacement.toFixed(2)} мм</div>
+        <div class="sub">${(lastPt.compressionRatio*100).toFixed(1)}% от H</div>
+      </div>
+      <div class="summary-card">
+        <div class="lbl">Время расчёта</div>
+        <div class="val">${(r.stats.computationTimeMs/1000).toFixed(2)} с</div>
+        <div class="sub">${r.stats.numElements} КЭ, ${r.stats.totalIterations} итер.</div>
+      </div>
+    </div>
+
+    <div class="safety-card ${overallClass}">
+      <h3>${statusIcon} Оценка прочности по допускаемым напряжениям</h3>
+      <div class="safety-grid">
+        <div class="safety-section ${staticOk ? 'ok' : (staticWarn ? 'warning' : 'fail')}">
+          <div class="head">
+            <span>Статическая прочность</span>
+            <span class="status-pill ${staticOk ? 'ok' : (staticWarn ? 'warning' : 'fail')}">${staticOk ? 'OK' : (staticWarn ? 'Внимание' : 'Превышение')}</span>
+          </div>
+          <div class="row"><span class="lbl">σ_Мизес max:</span><span>${fs.maxVonMises.toFixed(2)} МПа</span></div>
+          <div class="row"><span class="lbl">[σ] статич.:</span><span>${r.material.allowableStress.toFixed(2)} МПа</span></div>
+          <div class="row"><span class="lbl">Запас n_стат:</span><span>${fs.safetyFactorStatic.toFixed(2)}</span></div>
+          <div class="row"><span class="lbl">Использование:</span><span style="color:${fs.stressUtilization>100?'#dc2626':(fs.stressUtilization>80?'#ea580c':'#16a34a')}">${fs.stressUtilization.toFixed(1)}%</span></div>
+        </div>
+        <div class="safety-section ${fatigueOk ? 'ok' : (fatigueWarn ? 'warning' : 'fail')}">
+          <div class="head">
+            <span>Усталостная прочность</span>
+            <span class="status-pill ${fatigueOk ? 'ok' : (fatigueWarn ? 'warning' : 'fail')}">${fatigueOk ? 'OK' : (fatigueWarn ? 'Внимание' : 'Превышение')}</span>
+          </div>
+          <div class="row"><span class="lbl">σ_Мизес max:</span><span>${fs.maxVonMises.toFixed(2)} МПа</span></div>
+          <div class="row"><span class="lbl">[σ] устал.:</span><span>${r.material.allowableStressFatigue.toFixed(2)} МПа</span></div>
+          <div class="row"><span class="lbl">Запас n_уст:</span><span>${fs.safetyFactorFatigue.toFixed(2)}</span></div>
+          <div class="row"><span class="lbl">Использование:</span><span style="color:${utilFatigue>150?'#dc2626':(utilFatigue>100?'#ea580c':'#16a34a')}">${utilFatigue.toFixed(1)}%</span></div>
+        </div>
+      </div>
+      <div class="safety-hint">Критерий: σ_Мизес ≤ [σ]. Запас n = [σ]/σ_max. Для статической прочности n ≥ 1.5 рекомендуется, для усталостной n ≥ 2. При циклическом нагружении (ход подвески) усталостный критерий определяющий.</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tabs-list">
+        <button class="tab-btn ${state.activeTab==='stress'?'active':''}" data-tab="stress">Поле напряжений</button>
+        <button class="tab-btn ${state.activeTab==='animation'?'active':''}" data-tab="animation">Анимация деформации</button>
+        <button class="tab-btn ${state.activeTab==='force'?'active':''}" data-tab="force">Упругая характеристика</button>
+      </div>
+      <div class="tab-content ${state.activeTab==='stress'?'active':''}" id="tab-stress">
+        <div class="toolbar">
+          <div class="left">
+            <label style="margin:0;">Тип напряжений:</label>
+            <select id="stressTypeSelect" style="width:auto;min-width:240px;">
+              ${STRESS_TYPES.map(t => `<option value="${t.value}" ${state.stressType===t.value?'selected':''}>${t.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="right">
+            <label style="margin:0; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="useManualScale" ${state.useManualScale?'checked':''} style="width:auto;">
+              <span>Max шкалы вручную:</span>
+            </label>
+            <input type="number" id="manualScaleMax" value="${state.manualScaleMax ?? ''}" step="0.1" min="0" style="width:90px;" placeholder="авто">
+            <span style="font-size:11px;color:var(--text-muted);">МПа</span>
+            <button class="btn btn-sm btn-outline" id="resetManualScale" title="Сбросить к авто">↺ Авто</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="stressCanvas" width="800" height="500"></canvas>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
+          <div class="switch-row">
+            <div class="switch ${state.showDeformed?'on':''}" id="switchDeformed"></div>
+            <span>Деформированная сетка</span>
+          </div>
+          <div class="switch-row">
+            <div class="switch ${state.showOriginal?'on':''}" id="switchOriginal"></div>
+            <span>Исходная сетка</span>
+          </div>
+          <div class="switch-row" style="min-width:240px;">
+            <span>Масштаб деформации</span>
+            <input type="range" id="defScale" min="0.1" max="3" step="0.1" value="${state.deformationScale}" style="flex:1;">
+            <span class="badge" id="defScaleBadge">${state.deformationScale.toFixed(1)}x</span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <div class="card-header"><h3 style="font-size:13px;">Информация о расчёте</h3></div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="row"><span class="k">Форма:</span><span class="v">${getShapeById(r.shape).name}</span></div>
+              <div class="row"><span class="k">Материал:</span><span class="v">${r.material.name}</span></div>
+              <div class="row"><span class="k">Модель материала:</span><span class="v">${r.material.type === 'neo-hookean' ? 'Neo-Hookean' : 'Mooney-Rivlin'}</span></div>
+              <div class="row"><span class="k">Метод:</span><span class="v">МКЭ, Total Lagrangian</span></div>
+              <div class="row"><span class="k">Узлов / элементов:</span><span class="v">${r.stats.numNodes} / ${r.stats.numElements}</span></div>
+              <div class="row"><span class="k">Шагов нагружения:</span><span class="v">${r.stats.numSteps}</span></div>
+              <div class="row"><span class="k">Итераций всего:</span><span class="v">${r.stats.totalIterations}</span></div>
+              <div class="row"><span class="k">Энергия деформации:</span><span class="v">${r.finalState.totalStrainEnergy.toFixed(2)} Н·мм</span></div>
+            </div>
+            <div class="note">Граничные условия: нижнее основание жёстко защемлено (u=0, w=0), верхняя грань нагружена принудительной осадкой (w=δ) со свободным радиальным расширением (без трения).</div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content ${state.activeTab==='animation'?'active':''}" id="tab-animation">
+        <div class="anim-controls">
+          <div class="anim-buttons">
+            <button class="btn btn-sm btn-outline" id="animReset" title="В начало">⏮</button>
+            <button class="btn btn-sm btn-outline" id="animBack" title="Назад">⏪</button>
+            <button class="btn btn-sm btn-primary" id="animPlay" title="Воспроизвести">▶</button>
+            <button class="btn btn-sm btn-outline" id="animFwd" title="Вперёд">⏩</button>
+          </div>
+          <div class="switch-row">
+            <span style="font-size:11px;color:var(--text-muted);">Скорость</span>
+            <div class="speed-buttons">
+              ${[0.5,1,2,4].map(s => `<button class="btn btn-sm ${state.animSpeed===s?'btn-primary':'btn-outline'}" data-speed="${s}">${s}x</button>`).join('')}
+            </div>
+            <label style="margin:0;">Тип:</label>
+            <select id="animStressType" style="width:auto;min-width:200px;">
+              ${STRESS_TYPES.map(t => `<option value="${t.value}" ${state.stressType===t.value?'selected':''}>${t.label}</option>`).join('')}
+            </select>
+            <label style="margin:0; display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" id="useManualScaleAnim" ${state.useManualScaleAnim?'checked':''} style="width:auto;">
+              <span>Max:</span>
+            </label>
+            <input type="number" id="manualScaleMaxAnim" value="${state.manualScaleMaxAnim ?? ''}" step="0.1" min="0" style="width:80px;" placeholder="авто">
+            <span style="font-size:11px;color:var(--text-muted);">МПа</span>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:4px;">
+            <span>Шаг <span id="animStepLabel">${state.animStep+1}</span> из ${r.snapshots.length}</span>
+            <span>Прогресс: <span id="animProgress">${((state.animStep/(r.snapshots.length-1))*100).toFixed(0)}</span>%</span>
+          </div>
+          <input type="range" id="animSlider" min="0" max="${r.snapshots.length-1}" step="1" value="${state.animStep}">
+        </div>
+        <div class="anim-info">
+          <div class="cell"><div class="k">Перемещение</div><div class="v" id="animDisp">${r.snapshots[state.animStep].displacement.toFixed(2)} мм</div></div>
+          <div class="cell"><div class="k">Сжатие</div><div class="v" id="animComp">${(r.snapshots[state.animStep].compressionRatio*100).toFixed(1)}% H</div></div>
+          <div class="cell"><div class="k">Сила</div><div class="v" id="animForce">${r.snapshots[state.animStep].force.toFixed(1)} Н</div></div>
+          <div class="cell"><div class="k">σ Мизес max</div><div class="v" id="animVM">${Math.max(...r.snapshots[state.animStep].stressField.map(s=>s.vonMises)).toFixed(2)} МПа</div></div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="animCanvas" width="800" height="500"></canvas>
+        </div>
+      </div>
+      <div class="tab-content ${state.activeTab==='force'?'active':''}" id="tab-force">
+        <div class="toolbar">
+          <div class="left">
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm ${state.chartView==='force'?'btn-primary':'btn-outline'}" data-chart="force">Сила, Н</button>
+              <button class="btn btn-sm ${state.chartView==='pressure'?'btn-primary':'btn-outline'}" data-chart="pressure">Давление, МПа</button>
+            </div>
+          </div>
+          <div class="right">
+            <button class="btn btn-sm btn-outline" id="copyBtn">📋 Копировать</button>
+            <button class="btn btn-sm btn-outline" id="csvBtn">💾 CSV</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="forceCanvas" width="800" height="300"></canvas>
+        </div>
+        <div class="table-wrap">
+          <div class="head">Таблица значений упругой характеристики</div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Шаг</th><th>δ, мм</th><th>δ/H, %</th><th>F, Н</th><th>p, МПа</th><th>ε_v</th><th>Сходится</th></tr>
+              </thead>
+              <tbody id="forceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Wire events
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.activeTab = btn.dataset.tab;
+      renderResults();
+    });
+  });
+  document.getElementById('stressTypeSelect').addEventListener('change', e => {
+    state.stressType = e.target.value;
+    drawStressCanvas();
+  });
+  document.getElementById('useManualScale').addEventListener('change', e => {
+    state.useManualScale = e.target.checked;
+    if (state.useManualScale) {
+      const v = parseFloat(document.getElementById('manualScaleMax').value);
+      if (!isNaN(v) && v > 0) state.manualScaleMax = v;
+      else state.manualScaleMax = null;
+    }
+    drawStressCanvas();
+  });
+  document.getElementById('manualScaleMax').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    if (!isNaN(v) && v > 0) {
+      state.manualScaleMax = v;
+      if (!state.useManualScale) {
+        state.useManualScale = true;
+        document.getElementById('useManualScale').checked = true;
+      }
+      drawStressCanvas();
+    }
+  });
+  document.getElementById('resetManualScale').addEventListener('click', () => {
+    state.useManualScale = false;
+    state.manualScaleMax = null;
+    document.getElementById('useManualScale').checked = false;
+    document.getElementById('manualScaleMax').value = '';
+    drawStressCanvas();
+  });
+  document.getElementById('switchDeformed').addEventListener('click', () => {
+    state.showDeformed = !state.showDeformed;
+    document.getElementById('switchDeformed').classList.toggle('on', state.showDeformed);
+    drawStressCanvas();
+  });
+  document.getElementById('switchOriginal').addEventListener('click', () => {
+    state.showOriginal = !state.showOriginal;
+    document.getElementById('switchOriginal').classList.toggle('on', state.showOriginal);
+    drawStressCanvas();
+  });
+  document.getElementById('defScale').addEventListener('input', e => {
+    state.deformationScale = parseFloat(e.target.value);
+    document.getElementById('defScaleBadge').textContent = state.deformationScale.toFixed(1) + 'x';
+    drawStressCanvas();
+  });
+
+  // Animation controls
+  if (document.getElementById('animPlay')) {
+    document.getElementById('animPlay').addEventListener('click', () => {
+      state.animPlaying = !state.animPlaying;
+      document.getElementById('animPlay').textContent = state.animPlaying ? '⏸' : '▶';
+      if (state.animPlaying) startAnimation();
+    });
+    document.getElementById('animReset').addEventListener('click', () => {
+      state.animStep = 0; state.animPlaying = false;
+      document.getElementById('animPlay').textContent = '▶';
+      updateAnimationDisplay();
+    });
+    document.getElementById('animBack').addEventListener('click', () => {
+      state.animStep = Math.max(0, state.animStep-1);
+      updateAnimationDisplay();
+    });
+    document.getElementById('animFwd').addEventListener('click', () => {
+      state.animStep = Math.min(r.snapshots.length-1, state.animStep+1);
+      updateAnimationDisplay();
+    });
+    document.getElementById('animSlider').addEventListener('input', e => {
+      state.animStep = parseInt(e.target.value);
+      updateAnimationDisplay();
+    });
+    document.getElementById('animStressType').addEventListener('change', e => {
+      state.stressType = e.target.value;
+      drawAnimationCanvas();
+    });
+    document.querySelectorAll('[data-speed]').forEach(b => {
+      b.addEventListener('click', () => {
+        state.animSpeed = parseFloat(b.dataset.speed);
+        document.querySelectorAll('[data-speed]').forEach(x => {
+          x.classList.toggle('btn-primary', parseFloat(x.dataset.speed) === state.animSpeed);
+          x.classList.toggle('btn-outline', parseFloat(x.dataset.speed) !== state.animSpeed);
+        });
+      });
+    });
+    document.getElementById('useManualScaleAnim').addEventListener('change', e => {
+      state.useManualScaleAnim = e.target.checked;
+      if (state.useManualScaleAnim) {
+        const v = parseFloat(document.getElementById('manualScaleMaxAnim').value);
+        if (!isNaN(v) && v > 0) state.manualScaleMaxAnim = v;
+        else state.manualScaleMaxAnim = null;
+      }
+      drawAnimationCanvas();
+    });
+    document.getElementById('manualScaleMaxAnim').addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v) && v > 0) {
+        state.manualScaleMaxAnim = v;
+        if (!state.useManualScaleAnim) {
+          state.useManualScaleAnim = true;
+          document.getElementById('useManualScaleAnim').checked = true;
+        }
+        drawAnimationCanvas();
+      }
+    });
+  }
+
+  // Chart buttons
+  document.querySelectorAll('[data-chart]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.chartView = b.dataset.chart;
+      document.querySelectorAll('[data-chart]').forEach(x => {
+        x.classList.toggle('btn-primary', x.dataset.chart === state.chartView);
+        x.classList.toggle('btn-outline', x.dataset.chart !== state.chartView);
+      });
+      drawForceChart();
+    });
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', copyTable);
+  document.getElementById('csvBtn').addEventListener('click', downloadCSV);
+
+  // Draw
+  drawStressCanvas();
+  drawForceChart();
+  populateForceTable();
+  drawAnimationCanvas();
+}
+
+// ============================================================
+// === ВИЗУАЛИЗАЦИЯ ПОЛЯ НАПРЯЖЕНИЙ ===
+// ============================================================
+
+// Проверка, является ли тип напряжения беззнаковым (всегда >= 0)
+function isUnsignedStress(type) {
+  return type === 'vonMises';
+}
+
+// Вычисление p-й процентили (0-100) массива значений
+function percentile(values, p) {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = (sorted.length - 1) * p / 100;
+  const i0 = Math.floor(idx);
+  const i1 = Math.min(i0 + 1, sorted.length - 1);
+  const frac = idx - i0;
+  return sorted[i0] + (sorted[i1] - sorted[i0]) * frac;
+}
+
+// Улучшенный rainbow-колормап для беззнаковых величин (von Mises)
+// Тёмно-синий → голубой → зелёный → жёлтый → красный
+// Лучшее perceptual распределение, чем у Jet
+function getRainbowColor(t) {
+  t = Math.max(0, Math.min(1, t));
+  if (t < 0.2) {
+    // тёмно-синий → синий
+    const s = t / 0.2;
+    return [Math.round(20 + 30 * s), Math.round(40 + 110 * s), Math.round(120 + 130 * s)];
+  } else if (t < 0.4) {
+    // синий → голубой
+    const s = (t - 0.2) / 0.2;
+    return [Math.round(50 + 50 * s), Math.round(150 + 90 * s), Math.round(250 - 50 * s)];
+  } else if (t < 0.6) {
+    // голубой → зелёный
+    const s = (t - 0.4) / 0.2;
+    return [Math.round(100 - 80 * s), Math.round(240 + 15 * s), Math.round(200 - 130 * s)];
+  } else if (t < 0.8) {
+    // зелёный → жёлтый
+    const s = (t - 0.6) / 0.2;
+    return [Math.round(20 + 235 * s), Math.round(255 - 30 * s), Math.round(70 - 70 * s)];
+  } else {
+    // жёлтый → красный
+    const s = (t - 0.8) / 0.2;
+    return [255, Math.round(225 - 195 * s), Math.round(30 * (1 - s))];
+  }
+}
+
+// Расходящаяся шкала для знаковых величин (главные напряжения, гидростатика, компоненты)
+// Синий (отрицательные) → белый (ноль) → красный (положительные)
+function getDivergingColor(t) {
+  t = Math.max(0, Math.min(1, t));
+  if (t < 0.5) {
+    // синий → белый
+    const s = t * 2; // 0..1
+    return [
+      Math.round(60 + 195 * s),    // 60 → 255
+      Math.round(90 + 165 * s),    // 90 → 255
+      Math.round(190 + 65 * s),    // 190 → 255
+    ];
+  } else {
+    // белый → красный
+    const s = (t - 0.5) * 2; // 0..1
+    return [
+      255,
+      Math.round(255 - 195 * s),   // 255 → 60
+      Math.round(255 - 225 * s),   // 255 → 30
+    ];
+  }
+}
+
+// Главная функция цвета: выбирает шкалу по типу напряжения
+function getColor(value, min, max, type) {
+  if (!isUnsignedStress(type)) {
+    // Знаковые величины — расходящаяся шкала
+    if (max - min < 1e-10) return [220, 220, 220];
+    const t = (value - min) / (max - min);
+    return getDivergingColor(t);
+  }
+  // Беззнаковые (von Mises) — rainbow
+  if (max - min < 1e-10) return [220, 220, 220];
+  const t = (value - min) / (max - min);
+  return getRainbowColor(t);
+}
+
+function stressLabel(type) {
+  const map = { vonMises: 'σ_Мизес', maxPrincipal: 'σ₁ (max)', minPrincipal: 'σ₃ (min)', hydrostatic: 'p_гидро', sRR: 'σ_rr', sZZ: 'σ_zz', sTT: 'σ_θθ' };
+  return map[type] || 'σ';
+}
+
+function getStressValue(s, type) {
+  let v;
+  switch (type) {
+    case 'vonMises': v = s.vonMises; break;
+    case 'maxPrincipal': v = s.maxPrincipal; break;
+    case 'minPrincipal': v = s.minPrincipal; break;
+    case 'hydrostatic': v = s.hydrostatic; break;
+    case 'sRR': v = s.sRR; break;
+    case 'sZZ': v = s.sZZ; break;
+    case 'sTT': v = s.sTT; break;
+    default: v = s.vonMises;
+  }
+  return (typeof v === 'number' && !isNaN(v) && isFinite(v)) ? v : 0;
+}
+
+function safeCoord(n) {
+  if (!n) return [0, 0];
+  const r = (typeof n.r === 'number' && !isNaN(n.r) && isFinite(n.r)) ? n.r : 0;
+  const z = (typeof n.z === 'number' && !isNaN(n.z) && isFinite(n.z)) ? n.z : 0;
+  return [r, z];
+}
+
+function drawStressField(canvas, result, stressType, showDeformed, showOriginal, deformationScale, snapshotOverride, manualScaleMax) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.fillStyle = '#fafafa';
+  ctx.fillRect(0, 0, W, H);
+
+  const nodes = result.mesh.nodes;
+  const deformedNodes = snapshotOverride ? snapshotOverride.deformedNodes : result.mesh.deformedNodes;
+  const elements = result.mesh.elements;
+  const stressField = snapshotOverride ? snapshotOverride.stressField : result.stressField;
+  const { height, maxRadius } = result.mesh;
+
+  const maxDeformedR = Math.max(...deformedNodes.map(n => safeCoord(n)[0]), maxRadius);
+  const maxDeformedZ = height;
+
+  const padding = 50;
+  const legendWidth = 80;
+  const plotWidth = W - padding*2 - legendWidth;
+  const plotHeight = H - padding*2;
+  const scaleX = plotWidth / (2 * maxDeformedR);
+  const scaleY = plotHeight / maxDeformedZ;
+  const scale = Math.min(scaleX, scaleY);
+  const offsetX = padding;
+  const offsetY = padding;
+
+  const toScreen = (r, z) => [offsetX + r*scale, offsetY + (maxDeformedZ - z)*scale];
+
+  // Original mesh
+  if (showOriginal) {
+    ctx.strokeStyle = '#d0d0d0';
+    ctx.lineWidth = 0.5;
+    for (const elem of elements) {
+      const [r1, z1] = safeCoord(nodes[elem.nodes[0]]);
+      const [r2, z2] = safeCoord(nodes[elem.nodes[1]]);
+      const [r3, z3] = safeCoord(nodes[elem.nodes[2]]);
+      const [x1, y1] = toScreen(r1, z1);
+      const [x2, y2] = toScreen(r2, z2);
+      const [x3, y3] = toScreen(r3, z3);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
+      ctx.closePath(); ctx.stroke();
+    }
+  }
+
+  // Stress field (deformed)
+  const displayNodes = showDeformed ? deformedNodes : nodes;
+
+  // Границы цветовой шкалы
+  // При анимации (snapshotOverride) используем фиксированные границы по ВСЕМ кадрам,
+  // чтобы шкала не "прыгала" между шагами
+  // Для беззнаковых величин (vonMises) — процентильное ограничение (1-99) с началом от 0
+  // Для знаковых величин — симметричный диапазон [-|max|, +|max|] по 99-й процентили
+  let minVal, maxVal;
+
+  // Собираем все значения (из текущего кадра или всех снимков анимации)
+  let allValues = [];
+  if (snapshotOverride && result.snapshots && result.snapshots.length > 0) {
+    for (const snap of result.snapshots) {
+      for (const s of snap.stressField) allValues.push(getStressValue(s, stressType));
+    }
+  } else {
+    allValues = stressField.map(s => getStressValue(s, stressType));
+  }
+
+  if (manualScaleMax != null && manualScaleMax > 0) {
+    // Ручной режим: пользователь задал максимум шкалы
+    if (isUnsignedStress(stressType)) {
+      // Для беззнаковых: [0, manualMax]
+      minVal = 0;
+      maxVal = manualScaleMax;
+    } else {
+      // Для знаковых: симметричный [-manualMax, +manualMax]
+      minVal = -manualScaleMax;
+      maxVal = manualScaleMax;
+    }
+  } else if (isUnsignedStress(stressType)) {
+    // Беззнаковые (von Mises): диапазон [0, 99-я процентиль]
+    // Это даёт хорошее распределение цветов, не сжимая все низкие значения в синюю зону
+    minVal = 0;
+    const p99 = percentile(allValues, 99);
+    const absMax = Math.max(...allValues);
+    // Берём max между 99-й процентилью и абсолютным максимумом, но не меньше p99
+    // Это позволяет отобразить горячие точки красным, не сжимая всё остальное в синий
+    maxVal = Math.max(p99, absMax * 0.85);
+    if (maxVal < 1e-10) maxVal = absMax;
+  } else {
+    // Знаковые: симметричный диапазон по 99-й процентили
+    const p1 = percentile(allValues, 1);
+    const p99 = percentile(allValues, 99);
+    const absMax = Math.max(Math.abs(p1), Math.abs(p99));
+    minVal = -absMax;
+    maxVal = absMax;
+    if (maxVal - minVal < 1e-10) {
+      minVal = -1;
+      maxVal = 1;
+    }
+  }
+
+  for (let i = 0; i < elements.length; i++) {
+    const elem = elements[i];
+    const stress = stressField[i];
+    const val = getStressValue(stress, stressType);
+    const [r, g, b] = getColor(val, minVal, maxVal, stressType);
+    const [r1, z1] = safeCoord(displayNodes[elem.nodes[0]]);
+    const [r2, z2] = safeCoord(displayNodes[elem.nodes[1]]);
+    const [r3, z3] = safeCoord(displayNodes[elem.nodes[2]]);
+    const [x1, y1] = toScreen(r1, z1);
+    const [x2, y2] = toScreen(r2, z2);
+    const [x3, y3] = toScreen(r3, z3);
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Boundary edges of deformed mesh
+  if (showDeformed) {
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1.5;
+    const edgeMap = new Map();
+    for (const elem of elements) {
+      for (let i = 0; i < 3; i++) {
+        const a = elem.nodes[i];
+        const b = elem.nodes[(i+1)%3];
+        const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+        edgeMap.set(key, (edgeMap.get(key) || 0) + 1);
+      }
+    }
+    const boundaryEdges = [];
+    for (const [key, count] of edgeMap.entries()) {
+      if (count === 1) {
+        const [a, b] = key.split('-').map(Number);
+        boundaryEdges.push([a, b]);
+      }
+    }
+    ctx.beginPath();
+    for (const [a, b] of boundaryEdges) {
+      const [ra, za] = safeCoord(displayNodes[a]);
+      const [rb, zb] = safeCoord(displayNodes[b]);
+      const [xa, ya] = toScreen(ra, za);
+      const [xb, yb] = toScreen(rb, zb);
+      ctx.moveTo(xa, ya); ctx.lineTo(xb, yb);
+    }
+    ctx.stroke();
+  }
+
+  // Axis of symmetry
+  ctx.strokeStyle = '#888';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(offsetX, offsetY); ctx.lineTo(offsetX, offsetY + plotHeight);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#666';
+  ctx.font = '11px sans-serif';
+  ctx.fillText('Ось симметрии', offsetX + 4, offsetY + 12);
+
+  // Axis labels
+  ctx.fillStyle = '#333';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('r, мм →', offsetX + plotWidth - 60, offsetY + plotHeight - 5);
+  ctx.save();
+  ctx.translate(offsetX - 25, offsetY + plotHeight/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('z, мм', 0, 0);
+  ctx.restore();
+
+  // Grid lines with labels
+  ctx.strokeStyle = '#e8e8e8';
+  ctx.lineWidth = 0.5;
+  ctx.fillStyle = '#999';
+  ctx.font = '10px sans-serif';
+  const rStep = Math.ceil(maxDeformedR / 5);
+  for (let r = 0; r <= maxDeformedR + 1; r += rStep) {
+    const x = offsetX + r * scale;
+    ctx.beginPath(); ctx.moveTo(x, offsetY); ctx.lineTo(x, offsetY + plotHeight); ctx.stroke();
+    ctx.fillText(`${r}`, x - 5, offsetY + plotHeight + 12);
+  }
+  const zStep = Math.ceil(maxDeformedZ / 5);
+  for (let z = 0; z <= maxDeformedZ + 1; z += zStep) {
+    const y = offsetY + (maxDeformedZ - z) * scale;
+    ctx.beginPath(); ctx.moveTo(offsetX, y); ctx.lineTo(offsetX + plotWidth, y); ctx.stroke();
+    ctx.fillText(`${z}`, offsetX - 25, y + 3);
+  }
+
+  // Color legend
+  const legendX = offsetX + plotWidth + 20;
+  const legendY = offsetY;
+  const legendH = plotHeight;
+  const legendW = 18;
+  const gradient = ctx.createLinearGradient(0, legendY + legendH, 0, legendY);
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    const [r, g, b] = getColor(minVal + t*(maxVal-minVal), minVal, maxVal, stressType);
+    gradient.addColorStop(t, `rgb(${r},${g},${b})`);
+  }
+  ctx.fillStyle = gradient;
+  ctx.fillRect(legendX, legendY, legendW, legendH);
+  ctx.strokeStyle = '#666';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(legendX, legendY, legendW, legendH);
+  ctx.fillStyle = '#333';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'left';
+  const numLabels = 5;
+  for (let i = 0; i <= numLabels; i++) {
+    const t = i / numLabels;
+    const val = minVal + t * (maxVal - minVal);
+    const y = legendY + legendH - t * legendH;
+    ctx.fillText(val.toFixed(2), legendX + legendW + 4, y + 3);
+    ctx.strokeStyle = '#666';
+    ctx.beginPath(); ctx.moveTo(legendX + legendW, y); ctx.lineTo(legendX + legendW + 3, y); ctx.stroke();
+  }
+
+  // Title
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Поле напряжений: ${stressLabel(stressType)}, МПа`, padding, 20);
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#666';
+  const dispLabel = snapshotOverride ? snapshotOverride.displacement : result.finalState.displacement;
+  const ratioLabel = snapshotOverride ? snapshotOverride.compressionRatio*100 : (result.forceDisplacement[result.forceDisplacement.length-1]?.compressionRatio ?? 0)*100;
+  ctx.fillText(`Сжатие: ${dispLabel.toFixed(2)} мм (${ratioLabel.toFixed(1)}% от H)`, padding, 36);
+}
+
+function drawStressCanvas() {
+  if (!state.result) return;
+  const canvas = document.getElementById('stressCanvas');
+  if (!canvas) return;
+  // Resize to fit container
+  const wrap = canvas.parentElement;
+  const w = wrap.clientWidth;
+  canvas.width = w;
+  canvas.height = 500;
+  drawStressField(canvas, state.result, state.stressType, state.showDeformed, state.showOriginal, state.deformationScale, null, state.useManualScale ? state.manualScaleMax : null);
+}
+
+function drawAnimationCanvas() {
+  if (!state.result) return;
+  const canvas = document.getElementById('animCanvas');
+  if (!canvas) return;
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = 500;
+  const snap = state.result.snapshots[state.animStep];
+  drawStressField(canvas, state.result, state.stressType, true, true, state.deformationScale, snap, state.useManualScaleAnim ? state.manualScaleMaxAnim : null);
+}
+
+// ============================================================
+// === ГРАФИК F-δ ===
+// ============================================================
+
+function drawForceChart() {
+  const canvas = document.getElementById('forceCanvas');
+  if (!canvas || !state.result) return;
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = 300;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#fafafa';
+  ctx.fillRect(0, 0, W, H);
+
+  const data = state.result.forceDisplacement;
+  const padding = { left: 60, right: 20, top: 20, bottom: 40 };
+  const plotW = W - padding.left - padding.right;
+  const plotH = H - padding.top - padding.bottom;
+
+  const maxDisp = Math.max(...data.map(d => d.displacement));
+  const maxVal = Math.max(...data.map(d => state.chartView === 'force' ? d.force : d.pressure));
+
+  // Grid
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 0.5;
+  ctx.fillStyle = '#666';
+  ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 5; i++) {
+    const x = padding.left + (plotW * i / 5);
+    ctx.beginPath(); ctx.moveTo(x, padding.top); ctx.lineTo(x, padding.top + plotH); ctx.stroke();
+    const val = maxDisp * i / 5;
+    ctx.textAlign = 'center';
+    ctx.fillText(val.toFixed(1), x, padding.top + plotH + 14);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const y = padding.top + plotH - (plotH * i / 5);
+    ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(padding.left + plotW, y); ctx.stroke();
+    const val = maxVal * i / 5;
+    ctx.textAlign = 'right';
+    ctx.fillText(state.chartView === 'force' ? val.toFixed(0) : val.toFixed(2), padding.left - 6, y + 3);
+  }
+
+  // Axis labels
+  ctx.fillStyle = '#333';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Перемещение, мм', padding.left + plotW/2, H - 8);
+  ctx.save();
+  ctx.translate(15, padding.top + plotH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText(state.chartView === 'force' ? 'Сила, Н' : 'Давление, МПа', 0, 0);
+  ctx.restore();
+
+  // Curve
+  ctx.strokeStyle = state.chartView === 'force' ? '#dc2626' : '#0891b2';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  data.forEach((d, i) => {
+    const val = state.chartView === 'force' ? d.force : d.pressure;
+    const x = padding.left + (d.displacement / maxDisp) * plotW;
+    const y = padding.top + plotH - (val / maxVal) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Dots
+  ctx.fillStyle = state.chartView === 'force' ? '#dc2626' : '#0891b2';
+  data.forEach(d => {
+    const val = state.chartView === 'force' ? d.force : d.pressure;
+    const x = padding.left + (d.displacement / maxDisp) * plotW;
+    const y = padding.top + plotH - (val / maxVal) * plotH;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  // Title
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${state.chartView === 'force' ? 'Сила' : 'Давление'} от перемещения`, padding.left, 14);
+}
+
+function populateForceTable() {
+  const tbody = document.getElementById('forceTableBody');
+  if (!tbody || !state.result) return;
+  tbody.innerHTML = state.result.forceDisplacement.map(d => `
+    <tr>
+      <td>${d.step}</td>
+      <td>${d.displacement.toFixed(3)}</td>
+      <td>${(d.compressionRatio*100).toFixed(2)}</td>
+      <td>${d.force.toFixed(2)}</td>
+      <td>${d.pressure.toFixed(4)}</td>
+      <td>${d.volumetricStrain.toFixed(5)}</td>
+      <td>${d.converged ? '<span class="check-ok">✓</span>' : '<span class="check-fail">✗</span>'}</td>
+    </tr>
+  `).join('');
+}
+
+async function copyTable() {
+  const header = 'Шаг\tПеремещение, мм\tСжатие, %\tСила, Н\tДавление, МПа\tОбъёмная деформация\tСходится';
+  const rows = state.result.forceDisplacement.map(d =>
+    `${d.step}\t${d.displacement.toFixed(4)}\t${(d.compressionRatio*100).toFixed(2)}\t${d.force.toFixed(3)}\t${d.pressure.toFixed(5)}\t${d.volumetricStrain.toFixed(6)}\t${d.converged ? 'да' : 'нет'}`
+  );
+  const text = [header, ...rows].join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Данные скопированы в буфер обмена');
+  } catch {
+    showToast('Не удалось скопировать', 3000);
+  }
+}
+
+function downloadCSV() {
+  const header = 'Шаг;Перемещение, мм;Сжатие, %;Сила, Н;Давление, МПа;Объёмная деформация;Сходится';
+  const rows = state.result.forceDisplacement.map(d =>
+    `${d.step};${d.displacement.toFixed(4)};${(d.compressionRatio*100).toFixed(2)};${d.force.toFixed(3)};${d.pressure.toFixed(5)};${d.volumetricStrain.toFixed(6)};${d.converged ? 'да' : 'нет'}`
+  );
+  const text = [header, ...rows].join('\n');
+  const blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `force_displacement_${state.result.material.name}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Файл CSV загружен');
+}
+
+// ============================================================
+// === АНИМАЦИЯ ===
+// ============================================================
+
+let animFrameId = null;
+let lastAnimTime = 0;
+
+function startAnimation() {
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  lastAnimTime = 0;
+  const tick = (time) => {
+    if (!state.animPlaying) return;
+    if (!lastAnimTime) lastAnimTime = time;
+    const delta = time - lastAnimTime;
+    const interval = 400 / state.animSpeed;
+    if (delta >= interval) {
+      lastAnimTime = time;
+      state.animStep = (state.animStep + 1) % state.result.snapshots.length;
+      updateAnimationDisplay();
+    }
+    animFrameId = requestAnimationFrame(tick);
+  };
+  animFrameId = requestAnimationFrame(tick);
+}
+
+function updateAnimationDisplay() {
+  if (!state.result) return;
+  const total = state.result.snapshots.length;
+  state.animStep = Math.max(0, Math.min(total - 1, state.animStep));
+  const snap = state.result.snapshots[state.animStep];
+  const lblStep = document.getElementById('animStepLabel');
+  const lblProg = document.getElementById('animProgress');
+  const lblDisp = document.getElementById('animDisp');
+  const lblComp = document.getElementById('animComp');
+  const lblForce = document.getElementById('animForce');
+  const lblVM = document.getElementById('animVM');
+  const slider = document.getElementById('animSlider');
+  if (lblStep) lblStep.textContent = state.animStep + 1;
+  if (lblProg) lblProg.textContent = ((state.animStep / (total - 1)) * 100).toFixed(0);
+  if (lblDisp) lblDisp.textContent = snap.displacement.toFixed(2) + ' мм';
+  if (lblComp) lblComp.textContent = (snap.compressionRatio * 100).toFixed(1) + '% H';
+  if (lblForce) lblForce.textContent = snap.force.toFixed(1) + ' Н';
+  if (lblVM) lblVM.textContent = Math.max(...snap.stressField.map(s => s.vonMises)).toFixed(2) + ' МПа';
+  if (slider) slider.value = state.animStep;
+  drawAnimationCanvas();
+}
+
+// ============================================================
+// === ИНИЦИАЛИЗАЦИЯ ===
+// ============================================================
+
+function init() {
+  populateShapeSelect();
+  populateMaterialSelect();
+  renderDimensions();
+
+  // Event handlers
+  document.getElementById('shape').addEventListener('change', e => {
+    state.shape = e.target.value;
+    state.dimensions = getDefaultDimensions(state.shape);
+    document.getElementById('shapeDesc').textContent = getShapeById(state.shape).description;
+    renderDimensions();
+  });
+  document.getElementById('material').addEventListener('change', e => {
+    state.materialId = e.target.value;
+    updateMaterialInfo();
+  });
+  document.getElementById('maxCompression').addEventListener('input', e => {
+    state.maxCompressionRatio = parseFloat(e.target.value) / 100;
+    document.getElementById('compressionBadge').textContent = (state.maxCompressionRatio * 100).toFixed(0) + '% от H';
+  });
+  document.getElementById('numSteps').addEventListener('input', e => {
+    state.numSteps = parseInt(e.target.value);
+    document.getElementById('stepsBadge').textContent = state.numSteps;
+  });
+  document.getElementById('meshDensity').addEventListener('change', e => {
+    state.meshDensity = e.target.value;
+  });
+  document.getElementById('calcBtn').addEventListener('click', calculate);
+
+  // Resize handling
+  window.addEventListener('resize', () => {
+    if (state.result) {
+      if (state.activeTab === 'stress') drawStressCanvas();
+      if (state.activeTab === 'animation') drawAnimationCanvas();
+      if (state.activeTab === 'force') drawForceChart();
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

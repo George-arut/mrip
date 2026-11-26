@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Синтез упругой характеристики пружинной подвески</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --primary-dark: #1e40af;
+    --accent: #f97316;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  header .subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(340px, 0.85fr) minmax(600px, 2fr) minmax(260px, 0.65fr);
+    gap: 16px;
+    padding: 16px;
+    height: calc(100vh - 64px);
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .panel-header .icon {
+    color: var(--primary);
+    margin-right: 8px;
+  }
+
+  .panel-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .panel-body canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Form controls */
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  label {
+    display: block;
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+
+  label .unit {
+    color: #94a3b8;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 16px;
+    font-family: inherit;
+    background: var(--card);
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  input[type="number"]:disabled {
+    background: #f1f5f9;
+    color: var(--text-muted);
+  }
+
+  .radio-group {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0;
+    color: var(--text);
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .radio-group input[type="radio"] {
+    cursor: pointer;
+    width: 16px;
+    height: 16px;
+  }
+
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .checkbox-group label {
+    margin-bottom: 0;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 15px;
+  }
+
+  .checkbox-group input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+    text-decoration: none;
+  }
+
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: #cbd5e1; }
+
+  .btn-success {
+    background: var(--success);
+    color: white;
+  }
+  .btn-success:hover { background: #15803d; }
+
+  .btn-block { width: 100%; }
+
+  .trace-btn {
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  .trace-btn.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .trace-btn.active:hover {
+    background: var(--primary-dark);
+  }
+
+  .header-btn-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  /* Section dividers */
+  .section-divider {
+    border-top: 1px dashed var(--border);
+    margin: 14px 0 12px;
+    padding-top: 10px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  /* Results table */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .result-item {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+  }
+
+  .result-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .result-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .result-value .unit {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-left: 3px;
+  }
+
+  .result-item.highlight {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+
+  .result-item.highlight .result-value {
+    color: var(--primary-dark);
+  }
+
+  .result-item.warning {
+    background: #fef3c7;
+    border-color: #fde68a;
+  }
+
+  .result-item.warning .result-value {
+    color: var(--warning);
+  }
+
+  /* Editable fields */
+  .editable-input {
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 15px;
+    width: 100%;
+  }
+
+  .editable-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+  }
+
+  /* 3D area */
+  .canvas-container {
+    flex: 1;
+    position: relative;
+    background: var(--bg);
+  }
+
+  .canvas-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .state-selector {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 10;
+    box-shadow: var(--shadow);
+  }
+
+  .state-selector button {
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .state-selector button.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  .state-selector button:hover:not(.active) {
+    background: #f1f5f9;
+  }
+
+  .zoom-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 10;
+  }
+
+  .zoom-controls button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 6px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--text);
+    font-family: inherit;
+    box-shadow: var(--shadow);
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zoom-controls button:hover {
+    background: #eff6ff;
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .spring-info {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 10;
+    box-shadow: var(--shadow);
+    line-height: 1.6;
+  }
+
+  .spring-info .label { color: var(--text-muted); }
+  .spring-info .value { font-weight: 600; }
+
+  .help-text {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    z-index: 10;
+    box-shadow: var(--shadow);
+  }
+
+  /* Chart container */
+  .chart-container {
+    flex: 1;
+    position: relative;
+    background: var(--card);
+    padding: 0;
+    min-height: 420px;
+    overflow: hidden;
+  }
+
+  .chart-container canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    max-width: 800px;
+    width: 90%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--text-muted);
+    line-height: 1;
+    padding: 0 4px;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  .modal-body {
+    padding: 14px 18px;
+    overflow: auto;
+  }
+
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  table.data-table th, table.data-table td {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    text-align: right;
+  }
+
+  table.data-table th {
+    background: #f1f5f9;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  table.data-table tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+
+  /* Notification */
+  .notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--success);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 6px;
+    box-shadow: var(--shadow-lg);
+    font-size: 13px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+  }
+
+  .notification.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .notification.error { background: var(--danger); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #f1f5f9; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Responsive */
+  @media (max-width: 1400px) {
+    main {
+      grid-template-columns: minmax(320px, 0.9fr) minmax(520px, 1.8fr) minmax(240px, 0.6fr);
+    }
+  }
+
+  @media (max-width: 1200px) {
+    main {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      height: auto;
+    }
+    .panel { min-height: 400px; }
+    .panel:first-child { grid-row: 1 / 3; }
+    .panel:nth-child(2) { grid-column: 2; }
+    .panel:nth-child(3) { grid-column: 2; }
+  }
+
+  @media (max-width: 768px) {
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto;
+      height: auto;
+    }
+    .panel { min-height: 350px; }
+    .panel:first-child { grid-row: auto; grid-column: auto; }
+    .panel:nth-child(2), .panel:nth-child(3) { grid-column: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Синтез упругой характеристики пружинной подвески</h1>
+  <div class="subtitle">Проектирование витой цилиндрической пружины с учётом передаточных отношений и отбойника</div>
+</header>
+
+<main>
+  <!-- Панель ввода исходных данных -->
+  <section class="panel">
+    <div class="panel-header">
+      <span><span class="icon">●</span>Исходные данные и параметры пружины</span>
+    </div>
+    <div class="panel-body">
+
+      <div class="section-title">Ходы подвески</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Статический ход <span class="unit">мм</span></label>
+          <input type="number" id="f_st" value="100" min="10" step="1">
+        </div>
+        <div class="form-group">
+          <label>Полный ход <span class="unit">мм</span></label>
+          <input type="number" id="f_full" value="250" min="20" step="1">
+        </div>
+      </div>
+
+      <div class="section-title">Нагрузки</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Статическая нагрузка <span class="unit">Н</span></label>
+          <input type="number" id="P_static" value="4000" min="100" step="50">
+        </div>
+        <div class="form-group">
+          <label>Стат. при полной массе <span class="unit">Н</span></label>
+          <input type="number" id="P_full_mass" value="0" min="0" step="50" placeholder="необязательно">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Максимальная расчётная нагрузка</label>
+        <div class="radio-group">
+          <label><input type="radio" name="max_load_type" value="force" checked> Сила, Н</label>
+          <label><input type="radio" name="max_load_type" value="kdyn"> Коэф. динамичности</label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Макс. нагрузка <span class="unit">Н</span></label>
+          <input type="number" id="P_max" value="12000" min="100" step="50">
+        </div>
+        <div class="form-group">
+          <label>Коэф. динамичности</label>
+          <input type="number" id="k_dyn" value="3" min="1" step="0.1" disabled>
+        </div>
+      </div>
+
+      <div class="section-title">Передаточные отношения подвески</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Отбой (i)</label>
+          <input type="number" id="i_otb" value="1.4" min="0.5" step="0.05">
+        </div>
+        <div class="form-group">
+          <label>Статика (i)</label>
+          <input type="number" id="i_stat" value="1.5" min="0.5" step="0.05">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Сжатие (i)</label>
+        <input type="number" id="i_szhat" value="1.7" min="0.5" step="0.05">
+      </div>
+
+      <div class="form-group">
+        <label>Допускаемое напряжение [τ] <span class="unit">МПа</span></label>
+        <input type="number" id="tau_allow" value="900" min="400" max="1200" step="10">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary btn-block" id="btnSynthesize">Предварительный синтез</button>
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="section-title">Результаты синтеза (редактируемые)</div>
+
+      <div class="form-group">
+        <div class="checkbox-group">
+          <input type="checkbox" id="enforce_tau">
+          <label for="enforce_tau">Учитывать допускаемые напряжения (авто-подбор d и D)</label>
+        </div>
+      </div>
+
+      <div class="results-grid">
+        <div class="result-item highlight">
+          <div class="result-label">Индекс пружины c</div>
+          <div class="result-value"><input type="number" class="editable-input" id="r_c" value="9" step="0.5"></div>
+        </div>
+        <div class="result-item highlight">
+          <div class="result-label">Диаметр прутка d <span class="unit">мм</span></div>
+          <div class="result-value"><input type="number" class="editable-input" id="r_d" value="14" step="1"></div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Диаметр пружины D <span class="unit">мм</span></div>
+          <div class="result-value"><input type="number" class="editable-input" id="r_D" value="126" step="1"></div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Рабочих витков i</div>
+          <div class="result-value"><input type="number" class="editable-input" id="r_i" value="6" step="0.25"></div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Шаг t <span class="unit">мм</span></div>
+          <div class="result-value"><input type="number" class="editable-input" id="r_t" value="35" step="0.5"></div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Коэф. поправки k</div>
+          <div class="result-value" id="r_k">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Жёсткость пружины <span class="unit">Н/мм</span></div>
+          <div class="result-value" id="r_cpr">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Макс. напряжение τ <span class="unit">МПа</span></div>
+          <div class="result-value" id="r_tau">—</div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="section-title">Длины пружины</div>
+      <div class="results-grid">
+        <div class="result-item">
+          <div class="result-label">В свободном состоянии <span class="unit">мм</span></div>
+          <div class="result-value" id="r_Hfree">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">При полном сжатии подвески <span class="unit">мм</span></div>
+          <div class="result-value" id="r_Hload">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">При соприкосновении витков <span class="unit">мм</span></div>
+          <div class="result-value" id="r_H0">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">При статики <span class="unit">мм</span></div>
+          <div class="result-value" id="r_Hstat">—</div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="section-title">Преднатяг</div>
+      <div class="form-group">
+        <label>Способ задания преднатяга</label>
+        <div class="radio-group">
+          <label><input type="radio" name="preload_type" value="none" checked> Нет</label>
+          <label><input type="radio" name="preload_type" value="force"> Сила, Н</label>
+          <label><input type="radio" name="preload_type" value="mm"> Деформация, мм</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Преднатяг (сила) <span class="unit">Н</span></label>
+          <input type="number" id="preload_N" value="0" min="0" step="10" disabled>
+        </div>
+        <div class="form-group">
+          <label>Преднатяг (мм) <span class="unit">мм</span></label>
+          <input type="number" id="preload_mm" value="0" min="0" step="0.5" disabled>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="section-title">Отбойник сжатия</div>
+      <div class="form-group">
+        <div class="checkbox-group">
+          <input type="checkbox" id="use_bumper">
+          <label for="use_bumper">Учитывать отбойник (степенная зависимость, n=2.5)</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ход включения <span class="unit">мм</span></label>
+          <input type="number" id="bumper_start" value="80" min="0" step="1" disabled>
+        </div>
+        <div class="form-group">
+          <label>Коэф. жёсткости k <span class="unit">Н/мм²·⁵</span></label>
+          <input type="number" id="bumper_coef" value="0.5" min="0.001" step="0.01" disabled>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-success" id="btnExportTable">Экспорт таблицы</button>
+        <button class="btn btn-secondary" id="btnReset">Сбросить</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- График упругой характеристики -->
+  <section class="panel">
+    <div class="panel-header">
+      <span><span class="icon">●</span>Упругая характеристика подвески</span>
+      <button class="btn btn-secondary trace-btn" id="btnTrace" title="Включить трассировку точек кривой">
+        ⊕ Трассировка
+      </button>
+    </div>
+    <div class="chart-container">
+      <canvas id="elasticChart"></canvas>
+    </div>
+  </section>
+
+  <!-- 3D модель пружины -->
+  <section class="panel">
+    <div class="panel-header">
+      <span><span class="icon">●</span>3D модель пружины</span>
+      <div class="header-btn-group">
+        <button class="btn btn-secondary trace-btn" id="btnOrtho" title="Ортографическая проекция (без перспективы)">▭ Ортого</button>
+        <button class="btn btn-secondary trace-btn" id="btnAnimate" title="Анимация цикла сжатия от отбоя до сжатия">▶ Анимация</button>
+      </div>
+    </div>
+    <div class="canvas-container">
+      <div class="state-selector">
+        <button data-state="free" class="active">Свободное</button>
+        <button data-state="static">Статика</button>
+        <button data-state="compressed">Сжатие</button>
+      </div>
+      <div class="zoom-controls">
+        <button id="zoomIn" title="Приблизить">+</button>
+        <button id="zoomOut" title="Отдалить">−</button>
+        <button id="zoomFit" title="Вписать в окно">⊡</button>
+      </div>
+      <div class="help-text">ЛКМ — вращать · Колесо — масштаб</div>
+      <div class="spring-info" id="springInfo">
+        <div><span class="label">D×d:</span> <span class="value" id="info_Dd">—</span></div>
+        <div><span class="label">Витков:</span> <span class="value" id="info_turns">—</span></div>
+        <div><span class="label">Длина:</span> <span class="value" id="info_length">—</span></div>
+      </div>
+      <canvas id="spring3d"></canvas>
+    </div>
+  </section>
+</main>
+
+<!-- Модальное окно для таблицы -->
+<div class="modal-overlay" id="tableModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Упругая характеристика — табличные данные</h3>
+      <button class="modal-close" id="modalClose">×</button>
+    </div>
+    <div class="modal-body">
+      <table class="data-table" id="dataTable"></table>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="modalCloseBtn">Закрыть</button>
+      <button class="btn btn-success" id="btnDownloadCSV">Скачать CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="notification" id="notification"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================================
+// ГЛОБАЛЬНОЕ СОСТОЯНИЕ
+// ============================================================================
+const G = 80000; // МПа — модуль сдвига стали
+const state = {
+  spring: null,
+  currentData: null,
+  spring3DState: 'free',
+  rotationX: 0.3,
+  rotationY: 0.5,
+  cameraDistance: 250,
+  isDragging: false,
+  prevMouseX: 0,
+  prevMouseY: 0,
+  // Трассировка графика
+  traceMode: false,
+  traceHover: null,      // {x, y} экранные координаты курсора над canvas
+  chartGeom: null,       // геометрия последнего графика для трассировки
+  lastDrawArgs: null,    // аргументы последнего вызова drawChart
+  // 3D: проекция и анимация
+  useOrtho: false,
+  animating: false,
+  animStart: 0,
+  // Какое поле пружины пользователь редактировал последним
+  lastEdited: null,
+};
+
+// ============================================================================
+// ЧТЕНИЕ ВВОДА
+// ============================================================================
+function getInputs() {
+  const maxLoadType = document.querySelector('input[name="max_load_type"]:checked').value;
+  return {
+    f_st: parseFloat(document.getElementById('f_st').value),
+    f_full: parseFloat(document.getElementById('f_full').value),
+    P_static: parseFloat(document.getElementById('P_static').value),
+    P_full_mass: parseFloat(document.getElementById('P_full_mass').value) || 0,
+    P_max: parseFloat(document.getElementById('P_max').value),
+    k_dyn: parseFloat(document.getElementById('k_dyn').value),
+    use_kdyn: maxLoadType === 'kdyn',
+    i_otb: parseFloat(document.getElementById('i_otb').value),
+    i_stat: parseFloat(document.getElementById('i_stat').value),
+    i_szhat: parseFloat(document.getElementById('i_szhat').value),
+    tau_allow: parseFloat(document.getElementById('tau_allow').value),
+  };
+}
+
+function getEditedSpringParams() {
+  // Число витков — кратно 0,25
+  const i_pr_raw = parseFloat(document.getElementById('r_i').value);
+  const i_pr = roundToQuarter(i_pr_raw);
+  // Синхронизируем поле, чтобы пользователь видел нормализованное значение
+  if (!isNaN(i_pr_raw) && i_pr_raw !== i_pr) {
+    document.getElementById('r_i').value = i_pr;
+  }
+  return {
+    c: parseFloat(document.getElementById('r_c').value),
+    d: parseFloat(document.getElementById('r_d').value),
+    D: parseFloat(document.getElementById('r_D').value),
+    i_pr,
+    t: parseFloat(document.getElementById('r_t').value),
+  };
+}
+
+function getOptions() {
+  const preloadType = document.querySelector('input[name="preload_type"]:checked').value;
+  return {
+    preload_type: preloadType,
+    preload_N: parseFloat(document.getElementById('preload_N').value) || 0,
+    preload_mm: parseFloat(document.getElementById('preload_mm').value) || 0,
+    use_bumper: document.getElementById('use_bumper').checked,
+    bumper_start: parseFloat(document.getElementById('bumper_start').value) || 0,
+    bumper_coef: parseFloat(document.getElementById('bumper_coef').value) || 0,
+    enforce_tau: document.getElementById('enforce_tau').checked,
+  };
+}
+
+// ============================================================================
+// СИНТЕЗ ПРУЖИНЫ
+// ============================================================================
+// Округление числа рабочих витков кратно 0,25
+function roundToQuarter(v) {
+  return Math.max(2, Math.round(v * 4) / 4);
+}
+
+function synthesizeSpring(inputs) {
+  const { f_st, f_full, P_static, i_otb, i_stat, i_szhat, tau_allow, use_kdyn, k_dyn, P_max } = inputs;
+
+  // 1. Максимальная нагрузка на колесо
+  const P_z_max = use_kdyn ? k_dyn * P_static : P_max;
+
+  // 2. Максимальная сила на пружине (по передаточному отношению при сжатии)
+  const P_pr_max = P_z_max * i_szhat;
+
+  // 3. Жёсткость пружины с учётом переменного передаточного отношения
+  // Точная деформация пружины от отбося до статики:
+  // delta_pr_stat = integral of (1/i) dx from -f_st to 0
+  // Для линейной i(x): delta_pr_stat = f_st * ln(i_stat/i_otb) / (i_stat - i_otb)
+  let delta_pr_stat_exact;
+  if (Math.abs(i_stat - i_otb) < 1e-6) {
+    delta_pr_stat_exact = f_st / i_stat;
+  } else {
+    delta_pr_stat_exact = f_st * Math.log(i_stat / i_otb) / (i_stat - i_otb);
+  }
+  // Условие: c_pr * delta_pr_stat = P_static * i_stat (статическое равновесие)
+  const c_pr = (P_static * i_stat) / delta_pr_stat_exact;
+  // Эквивалентная колёсная жёсткость в статике (для справки)
+  const c_w = c_pr / (i_stat * i_stat);
+
+  // 4. Подбор индекса c и диаметра d
+  let best = null;
+  for (let c_try = 7; c_try <= 12; c_try += 0.5) {
+    const k_coef = (4 * c_try + 2) / (4 * c_try - 3);
+    const d_calc = 1.6 * Math.sqrt(k_coef * P_pr_max * c_try / tau_allow);
+    const d = Math.max(4, Math.round(d_calc));
+    const D = c_try * d;
+
+    // Фактическое напряжение при округлённом d
+    const tau_actual = (8 * k_coef * P_pr_max * D) / (Math.PI * Math.pow(d, 3));
+    if (tau_actual > tau_allow * 1.05) continue;
+
+    // Число рабочих витков (расчётное)
+    const i_pr_raw = G * Math.pow(d, 4) / (8 * Math.pow(D, 3) * c_pr);
+    if (i_pr_raw < 3 || i_pr_raw > 20) continue;
+    // Округляем кратно 0,25
+    const i_pr = roundToQuarter(i_pr_raw);
+    // Фактическая жёсткость при округлённом числе витков
+    const c_pr_fact = G * Math.pow(d, 4) / (8 * Math.pow(D, 3) * i_pr);
+    const c_w_fact = c_pr_fact / (i_stat * i_stat);
+
+    const i_dead = 1.5;
+    const i_total = i_pr + i_dead;
+
+    // Максимальная деформация пружины
+    const lambda_max = P_pr_max / c_pr_fact;
+
+    // Шаг
+    const k0 = 1.15;
+    const t = (k0 * lambda_max) / i_pr + d;
+
+    // Длины
+    const H_0 = i_total * d;
+    const H_free = H_0 + i_pr * (t - d);
+    const H_max_load = H_free - lambda_max;
+
+    // Длина при статике
+    const P_pr_static = P_static * i_stat;
+    const lambda_static = P_pr_static / c_pr_fact;
+    const H_static = H_free - lambda_static;
+
+    const HD_ratio = H_free / D;
+
+    // Оценка решения
+    let score = 0;
+    score += Math.abs(HD_ratio - 2.5) * 2;
+    score += Math.abs(c_try - 9) * 0.3;
+    score += Math.abs(tau_actual - tau_allow * 0.95) * 0.05;
+    if (HD_ratio > 3) score += 10; // запрет на выпучивание
+
+    if (!best || score < best.score) {
+      best = {
+        c: c_try, d, D, k: k_coef,
+        i_pr, i_total, i_dead,
+        lambda_max, lambda_static,
+        t, H_0, H_free, H_max_load, H_static,
+        HD_ratio, tau_actual,
+        c_pr: c_pr_fact, c_w: c_w_fact,
+        P_pr_max, P_pr_static, P_z_max,
+        score
+      };
+    }
+  }
+
+  if (!best) {
+    // Fallback: brute force
+    const c_try = 9;
+    const k_coef = (4 * c_try + 2) / (4 * c_try - 3);
+    const d_calc = Math.max(5, Math.round(1.6 * Math.sqrt(k_coef * P_pr_max * c_try / tau_allow)));
+    const D = c_try * d_calc;
+    const i_pr_raw = Math.max(4, G * Math.pow(d_calc, 4) / (8 * Math.pow(D, 3) * c_pr));
+    const i_pr = roundToQuarter(i_pr_raw);
+    const c_pr_fact = G * Math.pow(d_calc, 4) / (8 * Math.pow(D, 3) * i_pr);
+    const c_w_fact = c_pr_fact / (i_stat * i_stat);
+    const i_total = i_pr + 1.5;
+    const lambda_max = P_pr_max / c_pr_fact;
+    const t = (1.15 * lambda_max) / i_pr + d_calc;
+    const H_0 = i_total * d_calc;
+    const H_free = H_0 + i_pr * (t - d_calc);
+    const H_max_load = H_free - lambda_max;
+    const lambda_static = (P_static * i_stat) / c_pr_fact;
+    const H_static = H_free - lambda_static;
+    const tau_actual = (8 * k_coef * P_pr_max * D) / (Math.PI * Math.pow(d_calc, 3));
+    best = {
+      c: c_try, d: d_calc, D, k: k_coef,
+      i_pr, i_total, i_dead: 1.5,
+      lambda_max, lambda_static,
+      t, H_0, H_free, H_max_load, H_static,
+      HD_ratio: H_free / D, tau_actual,
+      c_pr: c_pr_fact, c_w: c_w_fact,
+      P_pr_max, P_pr_static: P_static * i_stat, P_z_max, score: 0
+    };
+  }
+
+  return best;
+}
+
+// ============================================================================
+// ПЕРЕСЧЁТ ПРУЖИНЫ ПО РУЧНЫМ ПАРАМЕТРАМ
+// ============================================================================
+function recalcSpringFromManual(params, inputs) {
+  const { c, d, D, i_pr, t } = params;
+  const { P_static, i_stat, i_szhat, use_kdyn, k_dyn, P_max } = inputs;
+
+  const k_coef = (4 * c + 2) / (4 * c - 3);
+  const c_pr = G * Math.pow(d, 4) / (8 * Math.pow(D, 3) * i_pr);
+  const c_w = c_pr / (i_stat * i_stat);
+
+  const P_z_max = use_kdyn ? k_dyn * P_static : P_max;
+  const P_pr_max = P_z_max * i_szhat;
+  const tau_actual = (8 * k_coef * P_pr_max * D) / (Math.PI * Math.pow(d, 3));
+
+  const i_dead = 1.5;
+  const i_total = i_pr + i_dead;
+  const lambda_max = P_pr_max / c_pr;
+  const P_pr_static = P_static * i_stat;
+  const lambda_static = P_pr_static / c_pr;
+
+  const H_0 = i_total * d;
+  const H_free = H_0 + i_pr * (t - d);
+  const H_max_load = H_free - lambda_max;
+  const H_static = H_free - lambda_static;
+
+  return {
+    c, d, D, k: k_coef,
+    i_pr, i_total, i_dead,
+    lambda_max, lambda_static,
+    t, H_0, H_free, H_max_load, H_static,
+    HD_ratio: H_free / D, tau_actual,
+    c_pr, c_w,
+    P_pr_max, P_pr_static, P_z_max
+  };
+}
+
+// ============================================================================
+// РАСЧЁТ УПРУГОЙ ХАРАКТЕРИСТИКИ
+// ============================================================================
+function calculateElasticCharacteristic(spring, inputs, options) {
+  const { f_st, f_full, P_static, i_otb, i_stat, i_szhat } = inputs;
+  const { c_pr } = spring;
+  const { preload_type, preload_N, preload_mm, use_bumper, bumper_start, bumper_coef } = options;
+
+  // Преднатяг в ньютонах
+  let P_pre = 0;
+  if (preload_type === 'force') P_pre = preload_N;
+  else if (preload_type === 'mm') P_pre = c_pr * preload_mm;
+
+  const x_min = -f_st;
+  const x_max = f_full - f_st;
+  const N = 300;
+  const points = [];
+
+  // Функция интерполяции передаточного отношения (i = force ratio = P_pr/P_z)
+  // Motion ratio = 1/i (δ_pr = δ_z / i)
+  function getI(x) {
+    if (x <= 0) {
+      // от отбося к статике
+      const t = (x - x_min) / f_st; // 0 при x=x_min, 1 при x=0
+      return i_otb + (i_stat - i_otb) * t;
+    } else {
+      const t = x / x_max; // 0 при x=0, 1 при x=x_max
+      return i_stat + (i_szhat - i_stat) * t;
+    }
+  }
+
+  // Численное интегрирование ∫(1/i)dx от x_min до x_current
+  // Это даёт суммарную деформацию пружины от отбося
+  function integrateMotion(x_target) {
+    const M = 100;
+    let integral = 0;
+    for (let j = 0; j < M; j++) {
+      const x1 = x_min + (x_target - x_min) * j / M;
+      const x2 = x_min + (x_target - x_min) * (j + 1) / M;
+      const i1 = getI(x1);
+      const i2 = getI(x2);
+      // трапеция: (1/i1 + 1/i2)/2 * dx
+      integral += 0.5 * (1 / i1 + 1 / i2) * (x2 - x1);
+    }
+    return integral;
+  }
+
+  // Сначала найдём интеграл от x_min до 0 (статика) — это базовая деформация пружины
+  // при движении от отбося до статики
+  const delta_pr_stat = integrateMotion(0); // мм
+  // При статике: P_pr = c_pr * delta_pr_stat + P_pre = P_static * i_stat
+  // => c_pr * delta_pr_stat = P_static * i_stat - P_pre
+  // Если P_pre != 0, то c_pr должна быть другой, но мы оставляем c_pr как есть,
+  // и P_pre просто добавляется к силе (статическая сила увеличится)
+
+  for (let i = 0; i <= N; i++) {
+    const x = x_min + (x_max - x_min) * i / N;
+    const i_x = getI(x);
+    const delta_pr = integrateMotion(x); // суммарная деформация от отбося
+
+    // Сила пружины
+    const P_pr = P_pre + c_pr * delta_pr;
+
+    // Сила на колесе от пружины
+    const P_z_spring = P_pr / i_x;
+
+    // Отбойник
+    let P_bumper = 0;
+    if (use_bumper && x > bumper_start) {
+      const d_bump = x - bumper_start;
+      P_bumper = bumper_coef * Math.pow(d_bump, 2.5);
+    }
+
+    const P_z_total = P_z_spring + P_bumper;
+
+    points.push({
+      x,
+      P_z_spring,
+      P_bumper,
+      P_z_total,
+      i: i_x,
+      delta_pr,
+      P_pr,
+    });
+  }
+
+  return points;
+}
+
+// ============================================================================
+// ОТРИСОВКА ГРАФИКА
+// ============================================================================
+function drawChart(canvas, data, inputs, spring, options) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = rect.height;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  const margin = { top: 48, right: 40, bottom: 68, left: 88 };
+  const plotW = W - margin.left - margin.right;
+  const plotH = H - margin.top - margin.bottom;
+
+  if (plotW < 50 || plotH < 50) return;
+
+  // Диапазоны
+  const x_min = data[0].x;
+  const x_max = data[data.length - 1].x;
+
+  let P_max_y = 0;
+  for (const p of data) {
+    if (p.P_z_total > P_max_y) P_max_y = p.P_z_total;
+  }
+  const P_static = inputs.P_static;
+  const P_full_mass = inputs.P_full_mass || 0;
+  const P_max_load = inputs.use_kdyn ? inputs.k_dyn * inputs.P_static : inputs.P_max;
+  P_max_y = Math.max(P_max_y, P_static, P_full_mass, P_max_load) * 1.15;
+
+  const xScale = x => margin.left + (x - x_min) / (x_max - x_min) * plotW;
+  const yScale = y => margin.top + plotH - y / P_max_y * plotH;
+
+  // Сохраняем геометрию для трассировки
+  state.chartGeom = { margin, plotW, plotH, x_min, x_max, P_max_y, xScale, yScale, W, H };
+  state.lastDrawArgs = { data, options };
+
+  // «Красивые» округлённые тики
+  function niceTicks(maxVal, count) {
+    const rawStep = maxVal / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const norm = rawStep / mag;
+    let step;
+    if (norm < 1.5) step = 1 * mag;
+    else if (norm < 3) step = 2 * mag;
+    else if (norm < 7) step = 5 * mag;
+    else step = 10 * mag;
+    const ticks = [];
+    for (let v = 0; v <= maxVal + step * 0.001; v += step) ticks.push(v);
+    return ticks;
+  }
+
+  const yTicks = niceTicks(P_max_y, 8);
+  // Сдвиг для отображения оси X: 0 = полный отбой (слева), f_full = полное сжатие (справа)
+  const xShift = inputs.f_st;
+  const xDispMax = x_max + xShift; // = f_full
+  const xTicks = niceTicks(xDispMax, 10);
+
+  // Сетка по оси X
+  ctx.strokeStyle = '#eef2f7';
+  ctx.lineWidth = 1;
+  ctx.font = '13px sans-serif';
+  ctx.fillStyle = '#64748b';
+  for (const xv of xTicks) {
+    if (xv < 0 - 0.001 || xv > xDispMax + 0.001) continue;
+    const xx = xScale(xv - xShift); // переводим отображаемое значение обратно во внутренний x
+    ctx.beginPath();
+    ctx.moveTo(xx, margin.top);
+    ctx.lineTo(xx, margin.top + plotH);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillText(xv.toFixed(0), xx, margin.top + plotH + 20);
+  }
+
+  // Сетка по оси Y
+  for (const yv of yTicks) {
+    const yy = yScale(yv);
+    ctx.beginPath();
+    ctx.moveTo(margin.left, yy);
+    ctx.lineTo(margin.left + plotW, yy);
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(yv.toFixed(0), margin.left - 10, yy + 4);
+  }
+
+  // Оси
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(margin.left, margin.top);
+  ctx.lineTo(margin.left, margin.top + plotH);
+  ctx.lineTo(margin.left + plotW, margin.top + plotH);
+  ctx.stroke();
+
+  // Заголовок
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '600 16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Упругая характеристика подвески', margin.left + plotW / 2, 24);
+
+  // Подписи осей
+  ctx.fillStyle = '#475569';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Ход колеса (от полного отбоя), мм', margin.left + plotW / 2, H - 14);
+
+  ctx.save();
+  ctx.translate(20, margin.top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Сила на колесе, Н', 0, 0);
+  ctx.restore();
+
+  // Нулевая линия по Y
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(margin.left, yScale(0));
+  ctx.lineTo(margin.left + plotW, yScale(0));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Горизонтальные линии нагрузок
+  function drawLoadLine(y, color, label) {
+    if (!y || y <= 0) return;
+    if (y > P_max_y * 1.1) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.8;
+    ctx.setLineDash([8, 5]);
+    ctx.beginPath();
+    ctx.moveTo(margin.left, yScale(y));
+    ctx.lineTo(margin.left + plotW, yScale(y));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '600 14px sans-serif';
+    ctx.textAlign = 'left';
+    const textWidth = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(margin.left + 4, yScale(y) - 19, textWidth + 12, 18);
+    ctx.fillStyle = color;
+    ctx.fillText(label, margin.left + 10, yScale(y) - 7);
+  }
+
+  drawLoadLine(P_static, '#16a34a', `Статическая нагрузка: ${P_static.toFixed(0)} Н`);
+  if (P_full_mass > 0) {
+    drawLoadLine(P_full_mass, '#d97706', `Полная масса: ${P_full_mass.toFixed(0)} Н`);
+  }
+  drawLoadLine(P_max_load, '#dc2626', `Макс. расчётная: ${P_max_load.toFixed(0)} Н`);
+
+  // Вертикальные линии положений
+  function drawTravelLine(x, color, label) {
+    if (x < x_min || x > x_max) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.0;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(xScale(x), margin.top);
+    ctx.lineTo(xScale(x), margin.top + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '600 13px sans-serif';
+    ctx.textAlign = 'center';
+    const textWidth = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(xScale(x) - textWidth / 2 - 5, margin.top + 4, textWidth + 10, 18);
+    ctx.fillStyle = color;
+    ctx.fillText(label, xScale(x), margin.top + 17);
+  }
+
+  drawTravelLine(0, '#475569', 'статика');
+  drawTravelLine(-inputs.f_st, '#475569', 'отбой');
+  drawTravelLine(inputs.f_full - inputs.f_st, '#475569', 'сжатие');
+  if (options.use_bumper) {
+    drawTravelLine(options.bumper_start, '#0891b2', 'отбойник');
+  }
+
+  // Кривая упругой характеристики (без отбойника)
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 3.5;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < data.length; i++) {
+    const p = data[i];
+    const px = xScale(p.x);
+    const py = yScale(p.P_z_spring);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Суммарная характеристика (с отбойником)
+  if (options.use_bumper) {
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    for (let i = 0; i < data.length; i++) {
+      const p = data[i];
+      const px = xScale(p.x);
+      const py = yScale(p.P_z_total);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // Легенда
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'left';
+
+  // Фон легенды
+  const legW = 210;
+  const legH = options.use_bumper ? 54 : 30;
+  const legX = margin.left + plotW - legW - 8;
+  const legY = margin.top + 8;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.fillRect(legX, legY, legW, legH);
+  ctx.strokeRect(legX, legY, legW, legH);
+
+  let lx = legX + 10;
+  let ly = legY + 20;
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(lx, ly);
+  ctx.lineTo(lx + 22, ly);
+  ctx.stroke();
+  ctx.fillStyle = '#1e293b';
+  ctx.fillText('Пружина (без отбойника)', lx + 28, ly + 5);
+
+  if (options.use_bumper) {
+    ly += 25;
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(lx, ly);
+    ctx.lineTo(lx + 22, ly);
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.fillText('Суммарная (с отбойником)', lx + 28, ly + 5);
+  }
+
+  // Информация о жёсткости
+  ctx.fillStyle = '#475569';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'left';
+  const cprText = `Жёсткость: пружины cпр = ${spring.c_pr.toFixed(1)} Н/мм   колёсная cк = ${spring.c_w.toFixed(1)} Н/мм`;
+  const cprW = ctx.measureText(cprText).width;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillRect(margin.left + 4, margin.top + plotH - 22, cprW + 12, 18);
+  ctx.fillStyle = '#475569';
+  ctx.fillText(cprText, margin.left + 10, margin.top + plotH - 8);
+
+  // --- Overlay трассировки ---
+  if (state.traceMode && state.traceHover) {
+    const mx = state.traceHover.x;
+    // Перевод экранной X в значение хода
+    const x_val = x_min + (mx - margin.left) / plotW * (x_max - x_min);
+
+    if (x_val >= x_min && x_val <= x_max) {
+      // Интерполяция значения силы на кривой по x_val
+      // Найдём индексы в data, между которыми лежит x_val
+      let pNear = data[0];
+      let bestDx = Math.abs(data[0].x - x_val);
+      for (let i = 1; i < data.length; i++) {
+        const dx = Math.abs(data[i].x - x_val);
+        if (dx < bestDx) { bestDx = dx; pNear = data[i]; }
+      }
+      const ySpring = pNear.P_z_spring;
+      const yTotal = pNear.P_z_total;
+
+      const px = xScale(pNear.x);
+
+      // Вертикальная направляющая
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(px, margin.top);
+      ctx.lineTo(px, margin.top + plotH);
+      ctx.stroke();
+
+      // Горизонтальная направляющая к суммарной кривой (или к пружине)
+      const yMain = options.use_bumper ? yTotal : ySpring;
+      ctx.beginPath();
+      ctx.moveTo(margin.left, yScale(yMain));
+      ctx.lineTo(margin.left + plotW, yScale(yMain));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Точка на кривой пружины
+      ctx.fillStyle = '#2563eb';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, yScale(ySpring), 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Точка на суммарной кривой
+      if (options.use_bumper) {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(px, yScale(yTotal), 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Tooltip с координатами
+      const lines = [
+        `Ход: ${(pNear.x + inputs.f_st).toFixed(1)} мм`,
+        `Пружина: ${ySpring.toFixed(0)} Н`,
+      ];
+      if (options.use_bumper) {
+        lines.push(`Суммарная: ${yTotal.toFixed(0)} Н`);
+        lines.push(`Отбойник: ${pNear.P_bumper.toFixed(0)} Н`);
+      }
+      lines.push(`i = ${pNear.i.toFixed(3)}`);
+
+      ctx.font = '14px sans-serif';
+      let tipW = 0;
+      for (const ln of lines) tipW = Math.max(tipW, ctx.measureText(ln).width);
+      tipW += 18;
+      const tipH = lines.length * 20 + 12;
+      let tx = px + 12;
+      let ty = yScale(yMain) - tipH - 8;
+      if (tx + tipW > margin.left + plotW) tx = px - tipW - 12;
+      if (ty < margin.top) ty = yScale(yMain) + 12;
+
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.95)';
+      ctx.fillRect(tx, ty, tipW, tipH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tx, ty, tipW, tipH);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], tx + 9, ty + 20 + i * 20);
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 3D МОДЕЛЬ ПРУЖИНЫ
+// ============================================================================
+let scene3d, camera3d, renderer3d, springMesh3d;
+
+// Создание камеры нужного типа (перспективная / ортографическая)
+function buildCamera(w, h) {
+  const aspect = Math.max(0.1, w / h);
+  if (state.useOrtho) {
+    // Размер видимой области по вертикали (в единицах сцены)
+    const viewSize = state.cameraDistance;
+    camera3d = new THREE.OrthographicCamera(
+      -viewSize * aspect / 2, viewSize * aspect / 2,
+      viewSize / 2, -viewSize / 2,
+      -5000, 5000
+    );
+  } else {
+    camera3d = new THREE.PerspectiveCamera(45, aspect, 1, 5000);
+  }
+  camera3d.position.set(0, 0, state.cameraDistance);
+  camera3d.lookAt(0, 0, 0);
+}
+
+// Обновление параметров камеры при изменении zoom или размера
+function applyCameraView() {
+  if (!camera3d || !renderer3d) return;
+  const canvas = document.getElementById('spring3d');
+  const rect = canvas.getBoundingClientRect();
+  const aspect = Math.max(0.1, rect.width / rect.height);
+  const viewSize = state.cameraDistance;
+  if (state.useOrtho) {
+    camera3d.left = -viewSize * aspect / 2;
+    camera3d.right = viewSize * aspect / 2;
+    camera3d.top = viewSize / 2;
+    camera3d.bottom = -viewSize / 2;
+    camera3d.position.set(0, 0, state.cameraDistance);
+    camera3d.updateProjectionMatrix();
+  } else {
+    camera3d.aspect = aspect;
+    camera3d.position.set(0, 0, state.cameraDistance);
+    camera3d.updateProjectionMatrix();
+  }
+}
+
+function init3D() {
+  const canvas = document.getElementById('spring3d');
+  scene3d = new THREE.Scene();
+  scene3d.background = new THREE.Color(0xf5f7fa);
+
+  const rect = canvas.getBoundingClientRect();
+  buildCamera(rect.width, rect.height);
+
+  renderer3d = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer3d.setSize(rect.width, rect.height, false);
+  renderer3d.physicallyCorrectLights = true;
+
+  // Освещение для металлического материала
+  scene3d.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+  // Полусферический свет (небо/земля) — даёт мягкое заполнение
+  scene3d.add(new THREE.HemisphereLight(0xeaf2ff, 0x9aa0a6, 0.55));
+
+  // Ключевой источник (тёплый) + заполняющий (холодный) + контровой
+  const dl1 = new THREE.DirectionalLight(0xffffff, 1.4);
+  dl1.position.set(80, 150, 100);
+  scene3d.add(dl1);
+
+  const dl2 = new THREE.DirectionalLight(0xc0e0ff, 0.8);
+  dl2.position.set(-120, -40, -60);
+  scene3d.add(dl2);
+
+  const dl3 = new THREE.DirectionalLight(0xffffff, 0.6);
+  dl3.position.set(0, -100, 120);
+  scene3d.add(dl3);
+
+  // Environment-карта для металлических отражений
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer3d);
+    const envScene = new THREE.Scene();
+    // Градиентный фон сцены станет источником отражений
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = 16; bgCanvas.height = 256;
+    const bctx = bgCanvas.getContext('2d');
+    const grad = bctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#dfe6ee');
+    grad.addColorStop(0.5, '#aab0b8');
+    grad.addColorStop(1, '#6f747a');
+    bctx.fillStyle = grad;
+    bctx.fillRect(0, 0, 16, 256);
+    const bgTex = new THREE.CanvasTexture(bgCanvas);
+    bgTex.mapping = THREE.EquirectangularReflectionMapping;
+    envScene.background = bgTex;
+    const envRT = pmrem.fromScene(envScene, 0.04);
+    scene3d.environment = envRT.texture;
+    pmrem.dispose();
+  } catch (e) {
+    // Если PMREM недоступен — продолжаем без environment
+  }
+
+  // Управление мышью
+  canvas.addEventListener('mousedown', (e) => {
+    state.isDragging = true;
+    state.prevMouseX = e.clientX;
+    state.prevMouseY = e.clientY;
+    canvas.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mouseup', () => {
+    state.isDragging = false;
+    canvas.style.cursor = 'grab';
+  });
+  canvas.addEventListener('mousemove', (e) => {
+    if (!state.isDragging) return;
+    const dx = e.clientX - state.prevMouseX;
+    const dy = e.clientY - state.prevMouseY;
+    state.rotationY += dx * 0.01;
+    state.rotationX += dy * 0.01;
+    state.rotationX = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, state.rotationX));
+    state.prevMouseX = e.clientX;
+    state.prevMouseY = e.clientY;
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    // Экспоненциальный zoom — равномерное восприятие во всём диапазоне
+    const factor = Math.exp(e.deltaY * 0.0015);
+    state.cameraDistance *= factor;
+    state.cameraDistance = Math.max(40, Math.min(1500, state.cameraDistance));
+    applyCameraView();
+  }, { passive: false });
+  canvas.style.cursor = 'grab';
+
+  animate3D();
+}
+
+function updateSpring3D(spring) {
+  if (!spring || !scene3d) return;
+
+  // Высота в зависимости от состояния
+  let height;
+  if (state.spring3DState === 'free') height = spring.H_free;
+  else if (state.spring3DState === 'static') height = spring.H_static;
+  else height = spring.H_max_load;
+
+  rebuildSpringMesh(spring, height);
+
+  // Обновление информации
+  document.getElementById('info_Dd').textContent = `${spring.D.toFixed(0)} × ${spring.d.toFixed(0)} мм`;
+  document.getElementById('info_turns').textContent = `${spring.i_pr.toFixed(1)} + ${spring.i_dead.toFixed(1)} = ${spring.i_total.toFixed(1)}`;
+  document.getElementById('info_length').textContent = `${height.toFixed(1)} мм`;
+}
+
+// Перестроение геометрии пружины для заданной высоты
+function rebuildSpringMesh(spring, heightIn) {
+  if (!spring || !scene3d) return;
+
+  // Очистка старой геометрии
+  if (springMesh3d) {
+    scene3d.remove(springMesh3d);
+    springMesh3d.geometry.dispose();
+    springMesh3d.material.dispose();
+  }
+
+  // Защита от некорректных размеров
+  const height = Math.max(spring.i_total * spring.d + 1, heightIn);
+
+  const radius = Math.max(5, spring.D / 2);
+  const tubeRadius = Math.max(1.5, spring.d / 2);
+  const turns = spring.i_total;
+
+  // Создание спирали
+  const points = [];
+  const segments = Math.max(400, Math.floor(turns * 80));
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const angle = t * turns * Math.PI * 2;
+    const y = (t - 0.5) * height;
+    const x = radius * Math.cos(angle);
+    const z = radius * Math.sin(angle);
+    points.push(new THREE.Vector3(x, y, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(points, false);
+  const geometry = new THREE.TubeGeometry(curve, segments, tubeRadius, 20, false);
+  // Стальной материал с металлическим блеском
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xc8ccd0,
+    metalness: 0.92,
+    roughness: 0.32,
+  });
+  springMesh3d = new THREE.Mesh(geometry, material);
+  scene3d.add(springMesh3d);
+}
+
+function animate3D() {
+  requestAnimationFrame(animate3D);
+
+  // Анимация цикла сжатия пружины
+  if (state.animating && state.spring) {
+    const spring = state.spring;
+    // Цикл: отбой (H_free, макс. длина) → сжатие (H_max_load, мин. длина) → отбой
+    const hMax = spring.H_free;
+    const hMin = Math.max(spring.i_total * spring.d + 1, spring.H_max_load);
+    const period = 3000; // мс на полный цикл (туда-обратно)
+    const elapsed = (performance.now() - state.animStart) % period;
+    const phase = elapsed / period; // 0..1
+    // Треугольная волна: 0→1→0
+    const k = phase < 0.5 ? phase * 2 : 2 - phase * 2;
+    // Плавность по sin для естественности
+    const kSmooth = 0.5 - 0.5 * Math.cos(k * Math.PI);
+    const heightAnim = hMax + (hMin - hMax) * kSmooth;
+    rebuildSpringMesh(spring, heightAnim);
+    document.getElementById('info_length').textContent = `${heightAnim.toFixed(1)} мм`;
+  }
+
+  if (springMesh3d) {
+    springMesh3d.rotation.x = state.rotationX;
+    springMesh3d.rotation.y = state.rotationY;
+  }
+  renderer3d.render(scene3d, camera3d);
+}
+
+function resize3D() {
+  if (!renderer3d) return;
+  const canvas = document.getElementById('spring3d');
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  renderer3d.setSize(rect.width, rect.height, false);
+  applyCameraView();
+}
+
+// ============================================================================
+// ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+// ============================================================================
+function updateResultsUI(spring) {
+  document.getElementById('r_c').value = spring.c.toFixed(1).replace(/\.0$/, '');
+  document.getElementById('r_d').value = spring.d;
+  document.getElementById('r_D').value = spring.D.toFixed(0);
+  document.getElementById('r_i').value = spring.i_pr.toFixed(2).replace(/\.?0+$/, '');
+  document.getElementById('r_t').value = spring.t.toFixed(2);
+
+  document.getElementById('r_k').textContent = spring.k.toFixed(3);
+  document.getElementById('r_cpr').textContent = spring.c_pr.toFixed(1);
+  document.getElementById('r_tau').textContent = spring.tau_actual.toFixed(0);
+  document.getElementById('r_Hfree').textContent = spring.H_free.toFixed(1);
+  document.getElementById('r_Hload').textContent = spring.H_max_load.toFixed(1);
+  document.getElementById('r_H0').textContent = spring.H_0.toFixed(1);
+  document.getElementById('r_Hstat').textContent = spring.H_static.toFixed(1);
+
+  // Подсветка напряжения
+  const tauElem = document.getElementById('r_tau').parentElement;
+  tauElem.classList.remove('warning', 'highlight');
+  const inputs = getInputs();
+  if (spring.tau_actual > inputs.tau_allow) {
+    tauElem.classList.add('warning');
+  } else {
+    tauElem.classList.add('highlight');
+  }
+}
+
+// Решение индекса c из условия τ = [τ] при заданном диаметре прутка d.
+// Из формулы: d = 1.6·sqrt(k·P·c/[τ])  →  c связано с d уравнением.
+// Численно ищем c методом бисекции по невязке d_calc(c) - d_target.
+function solveCForTau(dTarget, P_pr_max, tauAllow) {
+  // d_calc(c) = 1.6·sqrt(k(c)·P·c/[τ]) — монотонно растёт по c
+  function dCalc(c) {
+    const k = (4 * c + 2) / (4 * c - 3);
+    return 1.6 * Math.sqrt(k * P_pr_max * c / tauAllow);
+  }
+  let lo = 3, hi = 25;
+  // Проверка крайних случаев
+  if (dCalc(lo) >= dTarget) return lo;
+  if (dCalc(hi) <= dTarget) return hi;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (dCalc(mid) < dTarget) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function recalculateAndRedraw() {
+  if (!state.spring) return;
+  const inputs = getInputs();
+  const options = getOptions();
+  let params = getEditedSpringParams();
+  const edited = state.lastEdited;
+
+  // Максимальная сила на пружине (используется для расчёта напряжений)
+  const P_z_max = inputs.use_kdyn ? inputs.k_dyn * inputs.P_static : inputs.P_max;
+  const P_pr_max = P_z_max * inputs.i_szhat;
+
+  // Согласование параметров c, d, D
+  if (options.enforce_tau) {
+    // Режим с галочкой: c и d связаны формулой допускаемых напряжений τ = [τ]
+    if (edited === 'r_d') {
+      // Меняем d → пересчитываем c из условия τ = [τ], затем D = c·d
+      params.c = solveCForTau(params.d, P_pr_max, inputs.tau_allow);
+      params.D = params.c * params.d;
+      document.getElementById('r_c').value = params.c.toFixed(2).replace(/\.?0+$/, '');
+      document.getElementById('r_D').value = params.D.toFixed(0);
+    } else if (edited === 'r_c') {
+      // Меняем c → пересчитываем d по формуле, округляем до целого, затем D = c·d
+      const k_coef = (4 * params.c + 2) / (4 * params.c - 3);
+      const d_calc = 1.6 * Math.sqrt(k_coef * P_pr_max * params.c / inputs.tau_allow);
+      params.d = Math.max(4, Math.round(d_calc));
+      params.D = params.c * params.d;
+      document.getElementById('r_d').value = params.d;
+      document.getElementById('r_D').value = params.D.toFixed(0);
+    } else if (edited === 'r_D') {
+      // Меняем D → пересчитываем c = D/d (d сохраняем), D = c·d
+      params.c = params.D / params.d;
+      params.D = params.c * params.d;
+      document.getElementById('r_c').value = params.c.toFixed(2).replace(/\.?0+$/, '');
+    } else {
+      // Изменён [τ] или другой неразмерный параметр → пересчёт d по c, затем D
+      const k_coef = (4 * params.c + 2) / (4 * params.c - 3);
+      const d_calc = 1.6 * Math.sqrt(k_coef * P_pr_max * params.c / inputs.tau_allow);
+      params.d = Math.max(4, Math.round(d_calc));
+      params.D = params.c * params.d;
+      document.getElementById('r_d').value = params.d;
+      document.getElementById('r_D').value = params.D.toFixed(0);
+    }
+
+    // Гарантия: напряжение не должно превышать допускаемое.
+    // Если после согласования τ > [τ] — увеличиваем d (с пересчётом D).
+    let guard = 0;
+    while (guard < 30) {
+      const k_coef = (4 * params.c + 2) / (4 * params.c - 3);
+      const tau_check = (8 * k_coef * P_pr_max * params.D) / (Math.PI * Math.pow(params.d, 3));
+      if (tau_check <= inputs.tau_allow) break;
+      params.d += 1;
+      params.D = params.c * params.d;
+      guard++;
+    }
+    if (guard > 0) {
+      document.getElementById('r_d').value = params.d;
+      document.getElementById('r_D').value = params.D.toFixed(0);
+    }
+  } else {
+    // Режим без галочки: параметры связаны геометрически c = D/d
+    if (edited === 'r_d') {
+      // Меняем d → сохраняем D, пересчитываем c = D/d
+      params.c = params.D / params.d;
+      document.getElementById('r_c').value = params.c.toFixed(2).replace(/\.?0+$/, '');
+    } else if (edited === 'r_D') {
+      // Меняем D → сохраняем d, пересчитываем c = D/d
+      params.c = params.D / params.d;
+      document.getElementById('r_c').value = params.c.toFixed(2).replace(/\.?0+$/, '');
+    } else if (edited === 'r_c') {
+      // Меняем c → сохраняем d, пересчитываем D = c·d
+      params.D = params.c * params.d;
+      document.getElementById('r_D').value = params.D.toFixed(0);
+    }
+  }
+  state.lastEdited = null;
+
+  // Пересчёт пружины из отредактированных параметров
+  let spring;
+  try {
+    spring = recalcSpringFromManual(params, inputs);
+  } catch (e) {
+    showNotification('Ошибка расчёта: ' + e.message, true);
+    return;
+  }
+  state.spring = spring;
+
+  // Пересчёт характеристик
+  const data = calculateElasticCharacteristic(spring, inputs, options);
+  state.currentData = data;
+
+  // Обновление UI
+  document.getElementById('r_k').textContent = spring.k.toFixed(3);
+  document.getElementById('r_cpr').textContent = spring.c_pr.toFixed(1);
+  document.getElementById('r_tau').textContent = spring.tau_actual.toFixed(0);
+  document.getElementById('r_Hfree').textContent = spring.H_free.toFixed(1);
+  document.getElementById('r_Hload').textContent = spring.H_max_load.toFixed(1);
+  document.getElementById('r_H0').textContent = spring.H_0.toFixed(1);
+  document.getElementById('r_Hstat').textContent = spring.H_static.toFixed(1);
+
+  const tauElem = document.getElementById('r_tau').parentElement;
+  tauElem.classList.remove('warning', 'highlight');
+  if (spring.tau_actual > inputs.tau_allow) tauElem.classList.add('warning');
+  else tauElem.classList.add('highlight');
+
+  // Перерисовка графика
+  drawChart(document.getElementById('elasticChart'), data, inputs, spring, options);
+
+  // Перерисовка 3D
+  updateSpring3D(spring);
+}
+
+// ============================================================================
+// УВЕДОМЛЕНИЯ
+// ============================================================================
+function showNotification(message, isError = false) {
+  const n = document.getElementById('notification');
+  n.textContent = message;
+  n.className = 'notification show' + (isError ? ' error' : '');
+  setTimeout(() => { n.className = 'notification'; }, 2500);
+}
+
+// ============================================================================
+// ЭКСПОРТ ТАБЛИЦЫ
+// ============================================================================
+function exportTable() {
+  if (!state.currentData) {
+    showNotification('Сначала выполните синтез', true);
+    return;
+  }
+  const table = document.getElementById('dataTable');
+  let html = '<thead><tr><th>Ход колеса, мм</th><th>Сила пружины, Н</th><th>Сила отбойника, Н</th><th>Суммарная сила, Н</th><th>i (передат.)</th></tr></thead><tbody>';
+  // Шаг 5 мм
+  const step = (state.currentData[state.currentData.length - 1].x - state.currentData[0].x) / 50;
+  for (let i = 0; i < state.currentData.length; i += Math.floor(state.currentData.length / 50)) {
+    const p = state.currentData[i];
+    html += `<tr><td>${p.x.toFixed(2)}</td><td>${p.P_z_spring.toFixed(1)}</td><td>${p.P_bumper.toFixed(1)}</td><td>${p.P_z_total.toFixed(1)}</td><td>${p.i.toFixed(3)}</td></tr>`;
+  }
+  html += '</tbody>';
+  table.innerHTML = html;
+  document.getElementById('tableModal').classList.add('active');
+}
+
+function downloadCSV() {
+  if (!state.currentData) return;
+  let csv = 'Ход колеса (мм);Сила пружины (Н);Сила отбойника (Н);Суммарная сила (Н);i (передаточное)\n';
+  for (const p of state.currentData) {
+    csv += `${p.x.toFixed(2)};${p.P_z_spring.toFixed(1)};${p.P_bumper.toFixed(1)};${p.P_z_total.toFixed(1)};${p.i.toFixed(3)}\n`;
+  }
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'elastic_characteristic.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showNotification('CSV файл сохранён');
+}
+
+// ============================================================================
+// ТРАССИРОВКА ГРАФИКА
+// ============================================================================
+// Перерисовка последнего графика (без пересчёта данных) — для overlay
+function redrawCurrentChart() {
+  if (!state.lastDrawArgs || !state.spring) return;
+  const inputs = getInputs();
+  drawChart(
+    document.getElementById('elasticChart'),
+    state.lastDrawArgs.data,
+    inputs,
+    state.spring,
+    state.lastDrawArgs.options
+  );
+}
+
+// ============================================================================
+// ОБРАБОТЧИКИ СОБЫТИЙ
+// ============================================================================
+function setupEventHandlers() {
+  // Переключение типа максимальной нагрузки
+  document.querySelectorAll('input[name="max_load_type"]').forEach(r => {
+    r.addEventListener('change', (e) => {
+      const isKdyn = e.target.value === 'kdyn';
+      document.getElementById('P_max').disabled = isKdyn;
+      document.getElementById('k_dyn').disabled = !isKdyn;
+    });
+  });
+
+  // Переключение типа преднатяга
+  document.querySelectorAll('input[name="preload_type"]').forEach(r => {
+    r.addEventListener('change', (e) => {
+      const t = e.target.value;
+      document.getElementById('preload_N').disabled = (t !== 'force');
+      document.getElementById('preload_mm').disabled = (t !== 'mm');
+      recalculateAndRedraw();
+    });
+  });
+
+  // Отбойник
+  document.getElementById('use_bumper').addEventListener('change', (e) => {
+    document.getElementById('bumper_start').disabled = !e.target.checked;
+    document.getElementById('bumper_coef').disabled = !e.target.checked;
+    recalculateAndRedraw();
+  });
+
+  // Изменение преднатяга и отбойника
+  ['preload_N', 'preload_mm', 'bumper_start', 'bumper_coef'].forEach(id => {
+    document.getElementById(id).addEventListener('input', recalculateAndRedraw);
+  });
+
+  // Галочка «учитывать допускаемые напряжения» и поле [τ]
+  document.getElementById('enforce_tau').addEventListener('change', recalculateAndRedraw);
+  document.getElementById('tau_allow').addEventListener('input', recalculateAndRedraw);
+
+  // Ручное редактирование параметров пружины
+  ['r_c', 'r_d', 'r_D', 'r_i', 'r_t'].forEach(id => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      state.lastEdited = id;
+      recalculateAndRedraw();
+    });
+  });
+
+  // Кнопка синтеза
+  document.getElementById('btnSynthesize').addEventListener('click', () => {
+    const inputs = getInputs();
+    // Валидация
+    if (inputs.f_st >= inputs.f_full) {
+      showNotification('Полный ход должен быть больше статического', true);
+      return;
+    }
+    if (inputs.f_st <= 0 || inputs.f_full <= 0 || inputs.P_static <= 0) {
+      showNotification('Проверьте значения исходных данных', true);
+      return;
+    }
+
+    const spring = synthesizeSpring(inputs);
+    state.spring = spring;
+    updateResultsUI(spring);
+
+    const options = getOptions();
+    const data = calculateElasticCharacteristic(spring, inputs, options);
+    state.currentData = data;
+    drawChart(document.getElementById('elasticChart'), data, inputs, spring, options);
+    updateSpring3D(spring);
+    showNotification('Синтез выполнен');
+  });
+
+  // Сброс
+  document.getElementById('btnReset').addEventListener('click', () => {
+    if (confirm('Сбросить все параметры к значениям по умолчанию?')) {
+      location.reload();
+    }
+  });
+
+  // Экспорт таблицы
+  document.getElementById('btnExportTable').addEventListener('click', exportTable);
+  document.getElementById('btnDownloadCSV').addEventListener('click', downloadCSV);
+  document.getElementById('modalClose').addEventListener('click', () => {
+    document.getElementById('tableModal').classList.remove('active');
+  });
+  document.getElementById('modalCloseBtn').addEventListener('click', () => {
+    document.getElementById('tableModal').classList.remove('active');
+  });
+  document.getElementById('tableModal').addEventListener('click', (e) => {
+    if (e.target.id === 'tableModal') {
+      document.getElementById('tableModal').classList.remove('active');
+    }
+  });
+
+  // Состояние 3D модели
+  document.querySelectorAll('.state-selector button').forEach(b => {
+    b.addEventListener('click', (e) => {
+      document.querySelectorAll('.state-selector button').forEach(bb => bb.classList.remove('active'));
+      e.target.classList.add('active');
+      state.spring3DState = e.target.dataset.state;
+      if (state.spring) updateSpring3D(state.spring);
+    });
+  });
+
+  // Кнопки масштаба 3D
+  function applyZoom(factor) {
+    state.cameraDistance *= factor;
+    state.cameraDistance = Math.max(40, Math.min(1500, state.cameraDistance));
+    applyCameraView();
+  }
+  document.getElementById('zoomIn').addEventListener('click', () => applyZoom(0.8));
+  document.getElementById('zoomOut').addEventListener('click', () => applyZoom(1.25));
+  document.getElementById('zoomFit').addEventListener('click', () => {
+    if (!state.spring) return;
+    // Автоподбор: масштабируем по наибольшему габариту (высота или 2*диаметр)
+    const H = Math.max(state.spring.H_free, state.spring.H_max_load);
+    const span = Math.max(H, state.spring.D * 1.5);
+    state.cameraDistance = Math.max(60, Math.min(1500, span * 1.6));
+    applyCameraView();
+  });
+
+  // Переключение проекции (перспектива / ортографическая)
+  document.getElementById('btnOrtho').addEventListener('click', () => {
+    state.useOrtho = !state.useOrtho;
+    document.getElementById('btnOrtho').classList.toggle('active', state.useOrtho);
+    const canvas = document.getElementById('spring3d');
+    const rect = canvas.getBoundingClientRect();
+    buildCamera(rect.width, rect.height);
+    applyCameraView();
+  });
+
+  // Анимация цикла сжатия
+  const btnAnim = document.getElementById('btnAnimate');
+  btnAnim.addEventListener('click', () => {
+    state.animating = !state.animating;
+    btnAnim.classList.toggle('active', state.animating);
+    btnAnim.textContent = state.animating ? '⏸ Стоп' : '▶ Анимация';
+    if (state.animating) {
+      state.animStart = performance.now();
+      // Отключаем выбор состояния во время анимации
+      document.querySelectorAll('.state-selector button').forEach(b => b.disabled = true);
+    } else {
+      document.querySelectorAll('.state-selector button').forEach(b => b.disabled = false);
+      // Возвращаем выбранное состояние
+      if (state.spring) updateSpring3D(state.spring);
+    }
+  });
+
+  // Resize
+  window.addEventListener('resize', () => {
+    if (state.spring) {
+      const inputs = getInputs();
+      const options = getOptions();
+      const data = calculateElasticCharacteristic(state.spring, inputs, options);
+      drawChart(document.getElementById('elasticChart'), data, inputs, state.spring, options);
+    }
+    resize3D();
+  });
+
+  // --- Трассировка графика ---
+  const btnTrace = document.getElementById('btnTrace');
+  const chartCanvas = document.getElementById('elasticChart');
+
+  btnTrace.addEventListener('click', () => {
+    state.traceMode = !state.traceMode;
+    btnTrace.classList.toggle('active', state.traceMode);
+    if (!state.traceMode) {
+      state.traceHover = null;
+      chartCanvas.style.cursor = 'default';
+    } else {
+      chartCanvas.style.cursor = 'crosshair';
+    }
+    redrawCurrentChart();
+  });
+
+  chartCanvas.addEventListener('mousemove', (e) => {
+    if (!state.traceMode) return;
+    const rect = chartCanvas.getBoundingClientRect();
+    state.traceHover = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    redrawCurrentChart();
+  });
+
+  chartCanvas.addEventListener('mouseleave', () => {
+    if (!state.traceMode) return;
+    state.traceHover = null;
+    redrawCurrentChart();
+  });
+}
+
+// ============================================================================
+// ИНИЦИАЛИЗАЦИЯ
+// ============================================================================
+window.addEventListener('load', () => {
+  setupEventHandlers();
+  init3D();
+  // Автоматический первичный синтез
+  document.getElementById('btnSynthesize').click();
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модель подвески (Четверть автомобиля)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg-color: #0f1115;
+            --card-bg: #1a1d24;
+            --accent-blue: #00d2ff;
+            --accent-orange: #ff7b00;
+            --text-main: #ffffff;
+            --text-muted: #8b9bb4;
+            --border-color: #2a2f3a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .canvas-container {
+            flex: 1;
+            min-width: 400px;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 550px;
+            background: radial-gradient(circle at center, #181c25 0%, #0b0d12 100%);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            display: block;
+        }
+
+        .controls {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        h3 {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .control-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--bg-color);
+            border-radius: 3px;
+            outline: none;
+            border: 1px solid var(--border-color);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent-blue);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .info-panel {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .info-m2 { border-left: 3px solid var(--accent-blue); }
+        .info-m1 { border-left: 3px solid var(--accent-orange); }
+
+        .info-title { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; }
+        .info-val { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; }
+        .info-m2 .info-val { color: var(--accent-blue); }
+        .info-m1 .info-val { color: var(--accent-orange); }
+
+        .data-readout {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-radius: 8px;
+            backdrop-filter: blur(4px);
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="canvas-container">
+        <h3 style="position: absolute; top: 20px; left: 20px; margin:0; border:none; z-index: 10; background: rgba(0,0,0,0.6); padding: 5px 10px; border-radius: 5px;">Колебания двухмассовой системы</h3>
+        <canvas id="animationCanvas"></canvas>
+        <div class="data-readout">
+            <div>z1 (колесо): <span id="readZ1" style="color:var(--accent-orange)">0.00</span> мм</div>
+            <div>z2 (кузов):  <span id="readZ2" style="color:var(--accent-blue)">0.00</span> мм</div>
+            <div>q (дорога):  <span id="readQ" style="color:var(--text-main)">0.00</span> мм</div>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <div>
+            <h3>Управление</h3>
+            
+            <div class="control-group" style="margin-bottom: 20px;">
+                <div class="control-label">
+                    <span>Частота возмущения (Гц)</span>
+                    <span class="control-value" id="freqVal">1.00</span>
+                </div>
+                <input type="range" id="freqSlider" min="0.1" max="20" step="0.01" value="1.0">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Скорость анимации (x)</span>
+                    <span class="control-value" id="speedVal" style="color: #ff4757;">1.0</span>
+                </div>
+                <input type="range" id="speedSlider" min="0.1" max="5" step="0.1" value="1.0" style="accent-color: #ff4757;">
+            </div>
+        </div>
+
+        <div>
+            <h3>Собственные частоты</h3>
+            <div class="info-panel info-m2" style="margin-bottom: 10px;">
+                <span class="info-title">Подрессор. масса (Кузов)</span>
+                <span class="info-val"><span id="fn2"></span> Гц</span>
+            </div>
+            <div class="info-panel info-m1">
+                <span class="info-title">Неподрессор. масса (Колесо)</span>
+                <span class="info-val"><span id="fn1"></span> Гц</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Параметры системы ---
+    const m2 = 350;    // Подрессоренная масса (кузов), кг
+    const m1 = 45;     // Неподрессоренная масса (колесо), кг
+    const k2 = 20000;  // Жесткость подвески, Н/м
+    const c2 = 1500;   // Демпфирование амортизатора, Н*с/м
+    const k1 = 200000; // Жесткость шины, Н/м
+    const c1 = 100;    // Демпфирование шины, Н*с/м
+    const road_amp = 0.005; // Амплитуда неровностей дороги (5 мм)
+    
+    // Расчет собственных частот
+    const fn2 = Math.sqrt(k2/m2) / (2*Math.PI);
+    const fn1 = Math.sqrt((k1+k2)/m1) / (2*Math.PI);
+    document.getElementById('fn2').textContent = fn2.toFixed(2);
+    document.getElementById('fn1').textContent = fn1.toFixed(2);
+
+    // --- Настройка Canvas ---
+    const canvas = document.getElementById('animationCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * window.devicePixelRatio;
+        canvas.height = rect.height * window.devicePixelRatio;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); // Сброс трансформации
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Логические размеры осей (расширены вниз для предотвращения выхода за границы)
+    const axisWidth = 2;      // X от -1 до 1
+    const axisHeight = 1.2;   // Общая высота (от -0.2 до 1.0)
+    const axisYMin = -0.2;    // Сдвиг начала координат вниз
+
+    function toPixel(x, y) {
+        const w = canvas.width / window.devicePixelRatio;
+        const h = canvas.height / window.devicePixelRatio;
+        const px = (x + 1) / axisWidth * w;
+        const py = h - ((y - axisYMin) / axisHeight) * h;
+        return [px, py];
+    }
+
+    // --- Начальные условия и параметры расчета ---
+    let X = [0, 0, 0, 0]; // [z1, dz1, z2, dz2]
+    let t = 0;
+    const dt = 0.002; // Шаг интегрирования
+
+    // Базовые высоты в статике
+    const H1 = 0.2;  // База колеса
+    const H2 = 0.6;  // База кузова
+    
+    // Визуальное усиление (подобрано так, чтобы колебания не выходили за экран)
+    const vis_gain = 15; 
+
+    // UI элементы
+    const freqSlider = document.getElementById('freqSlider');
+    const speedSlider = document.getElementById('speedSlider');
+    const freqValSpan = document.getElementById('freqVal');
+    const speedValSpan = document.getElementById('speedVal');
+    
+    let f_exc = parseFloat(freqSlider.value);
+    let speed = parseFloat(speedSlider.value);
+
+    freqSlider.addEventListener('input', function() {
+        f_exc = parseFloat(this.value);
+        freqValSpan.textContent = f_exc.toFixed(2);
+    });
+
+    speedSlider.addEventListener('input', function() {
+        speed = parseFloat(this.value);
+        speedValSpan.textContent = speed.toFixed(1);
+    });
+
+    // --- Физика ---
+    function getDerivatives(X, q, dq) {
+        const z1 = X[0], dz1 = X[1], z2 = X[2], dz2 = X[3];
+        const F_susp = k2*(z2 - z1) + c2*(dz2 - dz1);
+        const F_tire = k1*(z1 - q) + c1*(dz1 - dq);
+        const ddz1 = (F_susp - F_tire) / m1;
+        const ddz2 = -F_susp / m2;
+        return [dz1, ddz1, dz2, ddz2];
+    }
+
+    function addVec(v1, v2, scale) {
+        return v1.map((v, i) => v + v2[i] * scale);
+    }
+
+    function stepRK4() {
+        const w = 2 * Math.PI * f_exc;
+        const q = road_amp * Math.sin(w * t);
+        const dq = road_amp * w * Math.cos(w * t);
+        const k1 = getDerivatives(X, q, dq);
+
+        const q_mid = road_amp * Math.sin(w * (t + dt/2));
+        const dq_mid = road_amp * w * Math.cos(w * (t + dt/2));
+        const k2 = getDerivatives(addVec(X, k1, dt/2), q_mid, dq_mid);
+        const k3 = getDerivatives(addVec(X, k2, dt/2), q_mid, dq_mid);
+
+        const q_next = road_amp * Math.sin(w * (t + dt));
+        const dq_next = road_amp * w * Math.cos(w * (t + dt));
+        const k4 = getDerivatives(addVec(X, k3, dt), q_next, dq_next);
+
+        for (let i = 0; i < 4; i++) {
+            X[i] += (dt/6) * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]);
+        }
+        t += dt;
+    }
+
+    // --- Отрисовка ---
+    function drawSpring(x0, y_bottom, y_top, width, coils) {
+        const pts = coils * 2 + 3;
+        const dy = (y_top - y_bottom) / (pts - 1);
+        let x_pts = [], y_pts = [];
+        
+        for(let i=0; i<pts; i++) {
+            y_pts.push(y_bottom + i * dy);
+            x_pts.push(x0);
+        }
+        for (let i = 2; i < pts - 2; i += 2) {
+            x_pts[i] = x0 - width;
+            x_pts[i+1] = x0 + width;
+        }
+
+        ctx.beginPath();
+        for (let i = 0; i < pts; i++) {
+            const [px, py] = toPixel(x_pts[i], y_pts[i]);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+    }
+
+    function drawDamper(x0, y_bottom, y_top, width) {
+        const mid_y = (y_bottom + y_top) / 2;
+        const overlap = 0.01;
+
+        const x1 = [x0, x0, x0-width, x0-width, x0+width, x0+width, x0];
+        const y1 = [y_bottom, mid_y+overlap, mid_y+overlap, mid_y-overlap*2, mid_y-overlap*2, mid_y+overlap, mid_y+overlap];
+        
+        const x2 = [x0, x0, x0-width*0.8, x0+width*0.8];
+        const y2 = [y_top, mid_y, mid_y, mid_y];
+
+        ctx.beginPath();
+        for (let i = 0; i < x1.length; i++) {
+            const [px, py] = toPixel(x1[i], y1[i]);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i < x2.length; i++) {
+            const [px, py] = toPixel(x2[i], y2[i]);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+    }
+
+    function draw() {
+        const w = canvas.width / window.devicePixelRatio;
+        const h = canvas.height / window.devicePixelRatio;
+        ctx.clearRect(0, 0, w, h);
+
+        // Сетка
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        for(let y = axisYMin; y <= axisYMin + axisHeight; y += 0.1) {
+            ctx.beginPath();
+            const [gx1, gy1] = toPixel(-1, y);
+            const [gx2, gy2] = toPixel(1, y);
+            ctx.moveTo(gx1, gy1); ctx.lineTo(gx2, gy2); ctx.stroke();
+        }
+
+        // Получаем реальные значения
+        const q_real = road_amp * Math.sin(2 * Math.PI * f_exc * t);
+        const z1_real = X[0];
+        const z2_real = X[2];
+
+        // Обновляем текстовые данные (в миллиметрах)
+        document.getElementById('readZ1').textContent = (z1_real * 1000).toFixed(2);
+        document.getElementById('readZ2').textContent = (z2_real * 1000).toFixed(2);
+        document.getElementById('readQ').textContent = (q_real * 1000).toFixed(2);
+
+        // Визуальные координаты
+        const q_vis = q_real * vis_gain;
+        const z1_vis = H1 + z1_real * vis_gain;
+        const z2_vis = H2 + z2_real * vis_gain;
+
+        const w1 = 0.4, h1 = 0.08; 
+        const w2 = 0.6, h2 = 0.12; 
+
+        // Дорога
+        ctx.strokeStyle = '#8b9bb4';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const [rx1, ry1] = toPixel(-0.6, q_vis);
+        const [rx2, ry2] = toPixel(0.6, q_vis);
+        ctx.moveTo(rx1, ry1); ctx.lineTo(rx2, ry2);
+        ctx.stroke();
+
+        // Подвеска (m1 -> m2)
+        const y_base_susp = z1_vis + h1/2;
+        const y_top_susp = z2_vis - h2/2;
+        ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#00d2ff'; ctx.shadowBlur = 10;
+        drawSpring(-0.1, y_base_susp, y_top_susp, 0.05, 6);
+        ctx.strokeStyle = '#ff4757'; ctx.shadowColor = '#ff4757';
+        drawDamper(0.1, y_base_susp, y_top_susp, 0.04);
+        ctx.shadowBlur = 0;
+
+        // Шина (дорога -> m1)
+        const y_base_tire = q_vis;
+        const y_top_tire = z1_vis - h1/2;
+        ctx.strokeStyle = '#00d2ff'; ctx.shadowColor = '#00d2ff'; ctx.shadowBlur = 10;
+        drawSpring(-0.1, y_base_tire, y_top_tire, 0.04, 4);
+        ctx.strokeStyle = '#ff4757'; ctx.shadowColor = '#ff4757';
+        drawDamper(0.1, y_base_tire, y_top_tire, 0.03);
+        ctx.shadowBlur = 0;
+
+        // Масса m1 (колесо)
+        const gradM1 = ctx.createLinearGradient(0, z1_vis - h1/2, 0, z1_vis + h1/2);
+        gradM1.addColorStop(0, "#ff9a3c");
+        gradM1.addColorStop(1, "#cc6600");
+        ctx.fillStyle = gradM1;
+        const [m1x, m1y] = toPixel(-w1/2, z1_vis - h1/2);
+        const [m1w, m1h] = [w1/axisWidth*w, h1/axisHeight*h];
+        ctx.beginPath();
+        ctx.roundRect(m1x, m1y, m1w, m1h, 5);
+        ctx.fill();
+        ctx.strokeStyle = "#ff7b00"; ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Текст m1
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 14px Inter';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const [t1x, t1y] = toPixel(0, z1_vis);
+        ctx.fillText('m₁', t1x, t1y);
+
+        // Масса m2 (кузов)
+        const gradM2 = ctx.createLinearGradient(0, z2_vis - h2/2, 0, z2_vis + h2/2);
+        gradM2.addColorStop(0, "#4cd9ff");
+        gradM2.addColorStop(1, "#0088b3");
+        ctx.fillStyle = gradM2;
+        const [m2x, m2y] = toPixel(-w2/2, z2_vis - h2/2);
+        const [m2w, m2h] = [w2/axisWidth*w, h2/axisHeight*h];
+        ctx.beginPath();
+        ctx.roundRect(m2x, m2y, m2w, m2h, 5);
+        ctx.fill();
+        ctx.strokeStyle = "#00d2ff"; ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Текст m2
+        ctx.fillStyle = 'white';
+        const [t2x, t2y] = toPixel(0, z2_vis);
+        ctx.fillText('m₂', t2x, t2y);
+    }
+
+    // --- Главный цикл ---
+    // Полифилл для roundRect (для старых браузеров)
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            this.beginPath();
+            this.moveTo(x+r, y);
+            this.arcTo(x+w, y, x+w, y+h, r);
+            this.arcTo(x+w, y+h, x, y+h, r);
+            this.arcTo(x, y+h, x, y, r);
+            this.arcTo(x, y, x+w, y, r);
+            this.closePath();
+            return this;
+        };
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+        const elapsed = (now - lastTime) / 1000;
+        lastTime = now;
+
+        // Рассчитываем количество шагов с учетом скорости анимации
+        let steps = Math.min(1000, Math.floor(elapsed * speed / dt));
+        for (let i = 0; i < steps; i++) {
+            stepRK4();
+        }
+
+        draw();
+        requestAnimationFrame(animate);
+    }
+
+    requestAnimationFrame(animate);
+</script>
+
+</body>
+</html>

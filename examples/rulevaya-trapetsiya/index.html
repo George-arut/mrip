@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Синтез рулевой трапеции автомобиля</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: #0b0f14;
+    color: #dfe6ee;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .app {
+    max-width: 1700px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    min-height: calc(100vh - 24px);
+  }
+  header {
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, #161f2e 0%, #1f2a3a 100%);
+    padding: 14px 20px;
+    border-radius: 8px;
+    border: 1px solid #2a3441;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #4a9eff;
+    letter-spacing: 0.01em;
+  }
+  header p {
+    font-size: 12px;
+    color: #8a99a8;
+    margin-top: 4px;
+  }
+  .sidebar {
+    background: #131a26;
+    border: 1px solid #2a3441;
+    border-radius: 8px;
+    padding: 14px;
+    overflow-y: auto;
+    max-height: calc(100vh - 100px);
+  }
+  .section { margin-bottom: 18px; }
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #4a9eff;
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #2a3441;
+    font-weight: 600;
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 3px;
+    background: #0b0f14;
+    border-radius: 6px;
+    padding: 3px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 8px 6px;
+    text-align: center;
+    background: transparent;
+    border: none;
+    color: #8a99a8;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .mode-tab.active {
+    background: #2a3441;
+    color: #4a9eff;
+    font-weight: 600;
+  }
+  .mode-tab:hover:not(.active) { color: #b0bcc8; }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #b0bcc8;
+    margin-bottom: 5px;
+  }
+  .field label .value {
+    color: #4a9eff;
+    font-family: 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 11px;
+    background: #0b0f14;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid #1f2a3a;
+  }
+  .field input[type="range"] {
+    width: 100%;
+    height: 4px;
+    background: #2a3441;
+    border-radius: 2px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+  .field input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    background: #4a9eff;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #131a26;
+  }
+  .field input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: #4a9eff;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #131a26;
+  }
+  .field input[type="range"]:disabled::-webkit-slider-thumb {
+    background: #555;
+    cursor: not-allowed;
+  }
+  .field input[type="range"]:disabled::-moz-range-thumb {
+    background: #555;
+    cursor: not-allowed;
+  }
+  .field input[type="range"]:disabled { opacity: 0.5; }
+  .main {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 12px;
+    min-width: 0;
+  }
+  .canvas-area {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+  .canvas-panel {
+    background: #131a26;
+    border: 1px solid #2a3441;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .canvas-panel.small .canvas-wrap { min-height: 280px; }
+  .canvas-panel.small h3 { font-size: 12px; }
+  .canvas-panel.small .legend { font-size: 10px; }
+  .canvas-panel h3 {
+    font-size: 13px;
+    color: #4a9eff;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .canvas-panel h3 .badge {
+    font-size: 10px;
+    color: #8a99a8;
+    font-weight: 400;
+    background: #0b0f14;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid #1f2a3a;
+  }
+  .canvas-wrap {
+    position: relative;
+    background: #070a0e;
+    border-radius: 4px;
+    overflow: hidden;
+    flex: 1;
+    min-height: 380px;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .results {
+    background: #131a26;
+    border: 1px solid #2a3441;
+    border-radius: 8px;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .result-item {
+    background: #0b0f14;
+    border: 1px solid #1f2a3a;
+    border-radius: 4px;
+    padding: 8px 10px;
+  }
+  .result-item .label {
+    font-size: 10px;
+    color: #8a99a8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .result-item .value {
+    font-size: 15px;
+    color: #4a9eff;
+    font-family: 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
+    font-weight: 600;
+    margin-top: 3px;
+    word-break: break-word;
+  }
+  .result-item .value.warn { color: #ffaa4a; }
+  .result-item .value.error { color: #ff5a5a; }
+  .result-item .value.good { color: #4aff88; }
+  .result-item .value.muted { color: #8a99a8; }
+  .legend {
+    font-size: 11px;
+    color: #8a99a8;
+    margin-top: 8px;
+    line-height: 1.6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .legend-color {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: 1px;
+  }
+  .legend-color.dashed {
+    background: transparent;
+    border-top: 2px dashed currentColor;
+    height: 0;
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+  }
+  .disabled { opacity: 0.4; pointer-events: none; }
+  .help-text {
+    font-size: 11px;
+    color: #8a99a8;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .formula {
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    font-size: 11px;
+    background: #0b0f14;
+    padding: 6px 8px;
+    border-radius: 3px;
+    border: 1px solid #1f2a3a;
+    color: #b0bcc8;
+    margin-top: 6px;
+  }
+  .info-bar {
+    background: #0b0f14;
+    border-left: 3px solid #4a9eff;
+    padding: 8px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    color: #b0bcc8;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Синтез рулевой трапеции автомобиля</h1>
+    <p>Расчёт и анализ кинематики рулевого управления по схеме Аккермана. Точное решение задачи положения с сохранением длин всех звеньев.</p>
+  </header>
+
+  <div class="sidebar">
+    <div class="section">
+      <div class="section-title">Режим работы</div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="analyze">Анализ</button>
+        <button class="mode-tab" data-mode="synthesize">Синтез</button>
+      </div>
+      <div class="help-text" id="mode-help">
+        Заданы все размеры — проверяем фактические углы и коэффициент Аккермана при повороте.
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Габариты автомобиля</div>
+      <div class="field">
+        <label>Колея, T <span class="value" id="track-val">1500 мм</span></label>
+        <input type="range" id="track" min="1000" max="3000" value="1500" step="5">
+      </div>
+      <div class="field">
+        <label>Колёсная база, L <span class="value" id="wheelbase-val">2500 мм</span></label>
+        <input type="range" id="wheelbase" min="1500" max="8000" value="2500" step="10">
+      </div>
+      <div class="field">
+        <label>Плечо обкатки, s <span class="value" id="scrub-val">50 мм</span></label>
+        <input type="range" id="scrub" min="-200" max="400" value="50" step="1">
+      </div>
+      <div class="field">
+        <label>Диаметр колеса (отображение) <span class="value" id="wheelD-val">600 мм</span></label>
+        <input type="range" id="wheelD" min="400" max="1300" value="600" step="5">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Размеры трапеции</div>
+      <div class="field">
+        <label>Длина рулевого рычага, l <span class="value" id="armLen-val">150 мм</span></label>
+        <input type="range" id="armLen" min="80" max="500" value="150" step="1">
+      </div>
+      <div class="field" id="armAngle-field">
+        <label>Угол рычага к оси колеса, β <span class="value" id="armAngle-val">70.0°</span></label>
+        <input type="range" id="armAngle" min="50" max="130" value="70" step="0.1">
+        <div class="help-text">β = 90° — рычаг перпендикулярен оси колеса. β &lt; 90° — завал внутрь (положительный Аккерман). β &gt; 90° — завал наружу (отрицательный Аккерман).</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title" id="angles-section-title">Управление поворотом</div>
+
+      <div class="field">
+        <label>Угол поворота (внутр.) δ<sub>i</sub> <span class="value" id="inputAngle-val">20.0°</span></label>
+        <input type="range" id="inputAngle" min="-60" max="60" value="20" step="0.1">
+      </div>
+
+      <div class="field disabled" id="outerAngle-field">
+        <label>Целевой угол (внешн.) δ<sub>o</sub> <span class="value" id="outerAngle-val">16.6°</span></label>
+        <input type="range" id="outerAngle" min="-60" max="60" value="16.6" step="0.1">
+      </div>
+
+      <div class="field disabled" id="ackDesired-field">
+        <label>Желаемый Аккерман <span class="value" id="ackDesired-val">100%</span></label>
+        <input type="range" id="ackDesired" min="-130" max="130" value="100" step="1">
+      </div>
+
+      <div class="help-text" id="angles-help">
+        Знак + — поворот влево, знак − — вправо. Ползунок задаёт угол <b>внутреннего</b> колеса. Угол внешнего колеса вычисляется из условия постоянства длины рулевой тяги.
+      </div>
+      <div class="formula">
+        cot(δ<sub>o</sub>) − cot(δ<sub>i</sub>) = (A/100)·T/L
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="canvas-area">
+      <div class="canvas-panel">
+        <h3>Колёса повёрнуты <span class="badge">текущее положение</span></h3>
+        <div class="canvas-wrap">
+          <canvas id="canvas-turned"></canvas>
+        </div>
+        <div class="legend">
+          <span class="legend-item" style="color:#ff5a5a"><span class="legend-dot"></span>Центр поворота C</span>
+          <span class="legend-item" style="color:#4aff88"><span class="legend-dot"></span>Полюс поворота P</span>
+          <span class="legend-item" style="color:#888"><span class="legend-color dashed"></span>Оси колёс / рычаги</span>
+          <span class="legend-item" style="color:#ffaa4a"><span class="legend-color"></span>Углы δ<sub>i</sub>, δ<sub>o</sub></span>
+        </div>
+      </div>
+      <div class="canvas-panel small">
+        <h3>Колёса прямо <span class="badge">нейтральное положение</span></h3>
+        <div class="canvas-wrap">
+          <canvas id="canvas-straight"></canvas>
+        </div>
+        <div class="legend">
+          <span class="legend-item" style="color:#4a9eff"><span class="legend-color"></span>Рычаги</span>
+          <span class="legend-item" style="color:#ffaa4a"><span class="legend-color"></span>Тяга</span>
+          <span class="legend-item" style="color:#666"><span class="legend-color dashed"></span>Задняя ось</span>
+          <span class="legend-item" style="color:#4a9eff"><span class="legend-dot"></span>Шкворень</span>
+          <span class="legend-item" style="color:#c5ff4a"><span class="legend-dot"></span>Полюс рычагов</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="result-item">
+        <div class="label">Угол внутр. δ_i</div>
+        <div class="value" id="res-di">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Угол внешн. δ_o</div>
+        <div class="value" id="res-do">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Идеальный δ_o*</div>
+        <div class="value muted" id="res-ideal-do">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Ошибка δ_o − δ_o*</div>
+        <div class="value" id="res-ack-err">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Аккерман (факт.)</div>
+        <div class="value" id="res-ack">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Радиус поворота (внешн.)</div>
+        <div class="value" id="res-radius">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Центр поворота C, м</div>
+        <div class="value" id="res-center">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Полюс поворота P, м</div>
+        <div class="value" id="res-pole">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Длина рулевой тяги</div>
+        <div class="value muted" id="res-tierod">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label">Расст. между шкворнями</div>
+        <div class="value muted" id="res-kp">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ============================================================
+// ПАРАМЕТРЫ (в миллиметрах и градусах)
+// ============================================================
+const params = {
+  track: 1500,
+  wheelbase: 2500,
+  scrub: 50,
+  armLen: 150,
+  armAngle: 70,
+  wheelD: 600,
+  inputAngle: 20,      // δ_i (внутренний угол), град
+  outerAngle: 16.6,    // δ_o (целевой внешний угол в синтезе), град
+  ackDesired: 100,     // желаемый Аккерман, % (-130..+130)
+  mode: 'analyze'
+};
+
+const DEG = Math.PI / 180;
+
+// ============================================================
+// ГЕОМЕТРИЯ
+// Система координат: начало в центре передней оси, +x вправо, +y вперёд.
+// Поворот колеса: +δ — поворот влево (CCW если смотреть сверху).
+// ============================================================
+
+function getKingpinDist() {
+  return params.track - 2 * params.scrub;
+}
+
+function getAlpha() {
+  // α — угол отклонения рычага от "прямо назад" (внутрь = положительный)
+  // β < 90° → α > 0 (рычаги завалены внутрь)
+  // β > 90° → α < 0 (рычаги завалены наружу, анти-Аккерман)
+  return (90 - params.armAngle) * DEG;
+}
+
+function computeGeometry(deltaL, deltaR) {
+  const T = params.track;
+  const L = params.wheelbase;
+  const s = params.scrub;
+  const l = params.armLen;
+  const alpha = getAlpha();
+  const KP = getKingpinDist();
+
+  const kpl = { x: -KP / 2, y: 0 };
+  const kpr = { x:  KP / 2, y: 0 };
+  const wl = { x: -T / 2, y: 0 };
+  const wr = { x:  T / 2, y: 0 };
+
+  const armEndL = {
+    x: kpl.x + l * Math.sin(alpha + deltaL),
+    y: kpl.y - l * Math.cos(alpha + deltaL)
+  };
+  const armEndR = {
+    x: kpr.x + l * Math.sin(deltaR - alpha),
+    y: kpr.y - l * Math.cos(deltaR - alpha)
+  };
+
+  const tieRod = Math.hypot(armEndR.x - armEndL.x, armEndR.y - armEndL.y);
+  const initialTieRod = KP - 2 * l * Math.sin(alpha);
+
+  // Центр поворота — пересечение осей колёс (перпендикуляров к направлению качения).
+  // Ось колеса: направление (cos δ, sin δ).
+  // Решение: s_L = -T·sin(δ_R) / sin(δ_L − δ_R)
+  let turnCenter = null;
+  if (Math.abs(deltaL - deltaR) > 1e-9) {
+    const denom = Math.sin(deltaL - deltaR);
+    if (Math.abs(denom) > 1e-9) {
+      const sL = -T * Math.sin(deltaR) / denom;
+      turnCenter = {
+        x: -T / 2 + sL * Math.cos(deltaL),
+        y: sL * Math.sin(deltaL)
+      };
+    }
+  }
+
+  // Полюс поворота — проекция центра поворота на продольную ось автомобиля (x = 0)
+  let turnPole = null;
+  if (turnCenter) {
+    turnPole = { x: 0, y: turnCenter.y };
+  }
+
+  // Идентификация внутреннего/внешнего колеса
+  let innerAngle, outerAngle, innerWheel, outerWheel;
+  if (deltaL >= 0) {
+    innerAngle = deltaL; outerAngle = deltaR;
+    innerWheel = wl;     outerWheel = wr;
+  } else {
+    innerAngle = deltaR; outerAngle = deltaL;
+    innerWheel = wr;     outerWheel = wl;
+  }
+
+  // Идеальный угол внешнего колеса по Аккерману (100%)
+  let idealOuter = null;
+  let ackCoeff = null;
+  let ackError = null;
+  const absInner = Math.abs(innerAngle);
+  const absOuter = Math.abs(outerAngle);
+
+  if (absInner > 1e-6) {
+    const cotInner = 1 / Math.tan(absInner);
+    const cotIdealOuter = cotInner + T / L;
+    if (Math.abs(cotIdealOuter) > 1e-9) {
+      idealOuter = Math.atan(1 / cotIdealOuter);
+    }
+    if (absOuter > 1e-6) {
+      const actualCotDiff = (1 / Math.tan(absOuter)) - (1 / Math.tan(absInner));
+      const idealCotDiff = T / L;
+      ackCoeff = actualCotDiff / idealCotDiff;
+      if (idealOuter !== null) {
+        ackError = (outerAngle - Math.sign(innerAngle) * idealOuter) / DEG;
+      }
+    }
+  }
+
+  let turnRadius = null;
+  if (turnCenter) {
+    turnRadius = Math.hypot(outerWheel.x - turnCenter.x, outerWheel.y - turnCenter.y);
+  }
+
+  return {
+    deltaL, deltaR,
+    kpl, kpr, wl, wr,
+    armEndL, armEndR,
+    tieRod, initialTieRod,
+    turnCenter, turnPole,
+    innerAngle, outerAngle, innerWheel, outerWheel,
+    idealOuter, ackCoeff, ackError, turnRadius
+  };
+}
+
+// ============================================================
+// РЕШАТЕЛЬ: найти δ_R по δ_L (для левого поворота)
+// Условие: длина рулевой тяги сохраняется.
+// ============================================================
+function solveDeltaRGivenDeltaL(deltaL) {
+  const alpha = getAlpha();
+  const l = params.armLen;
+  const KP = getKingpinDist();
+  const target = (KP - 2 * l * Math.sin(alpha)) ** 2;
+
+  function tieRodSq(deltaR) {
+    const xL = -KP / 2 + l * Math.sin(alpha + deltaL);
+    const yL = -l * Math.cos(alpha + deltaL);
+    const xR =  KP / 2 + l * Math.sin(deltaR - alpha);
+    const yR = -l * Math.cos(deltaR - alpha);
+    const dx = xR - xL, dy = yR - yL;
+    return dx * dx + dy * dy;
+  }
+
+  let deltaR = deltaL * 0.82;
+  let lastGood = deltaR;
+
+  for (let i = 0; i < 200; i++) {
+    const f = tieRodSq(deltaR) - target;
+    if (Math.abs(f) < 1e-4) return deltaR;
+    const h = 1e-7;
+    const df = (tieRodSq(deltaR + h) - tieRodSq(deltaR - h)) / (2 * h);
+    if (Math.abs(df) < 1e-14) break;
+    let step = f / df;
+    if (step > 0.3) step = 0.3;
+    if (step < -0.3) step = -0.3;
+    const newDeltaR = deltaR - step;
+    if (newDeltaR > -Math.PI / 2 + 0.001 && newDeltaR < Math.PI / 2 - 0.001) {
+      deltaR = newDeltaR;
+      lastGood = deltaR;
+    } else {
+      deltaR = Math.max(-Math.PI / 2 + 0.001, Math.min(Math.PI / 2 - 0.001, newDeltaR));
+    }
+  }
+  return lastGood;
+}
+
+function solveDeltaLGivenDeltaR(deltaR) {
+  return -solveDeltaRGivenDeltaL(-deltaR);
+}
+
+// ============================================================
+// РЕШАТЕЛЬ СИНТЕЗА: найти α (а значит β) для заданных δ_L и δ_R
+// Условие: tie_rod_length(δ_L, δ_R, α) = initial_tie_rod_length(α)
+// Допускает α ∈ (-89°, 89°) — отрицательный α даёт анти-Аккерман.
+// ============================================================
+function solveAlphaForAngles(deltaL, deltaR) {
+  const l = params.armLen;
+  const KP = getKingpinDist();
+
+  function f(alpha) {
+    const xL = -KP / 2 + l * Math.sin(alpha + deltaL);
+    const yL = -l * Math.cos(alpha + deltaL);
+    const xR =  KP / 2 + l * Math.sin(deltaR - alpha);
+    const yR = -l * Math.cos(deltaR - alpha);
+    const dx = xR - xL, dy = yR - yL;
+    const trSq = dx * dx + dy * dy;
+    const initTR = KP - 2 * l * Math.sin(alpha);
+    return trSq - initTR * initTR;
+  }
+
+  // Сканируем [-89°, 89°] для поиска смены знака
+  let lo = -89 * DEG, hi = 89 * DEG;
+  let flo = f(lo), fhi = f(hi);
+  let found = false;
+  if (flo * fhi > 0) {
+    let prev = flo, prevA = lo;
+    for (let a = -89; a <= 89; a++) {
+      const fv = f(a * DEG);
+      if (prev * fv < 0) {
+        lo = prevA; hi = a * DEG;
+        flo = prev; fhi = fv;
+        found = true;
+        break;
+      }
+      prev = fv; prevA = a * DEG;
+    }
+    if (!found) {
+      // Нет решения — берём α, минимизирующий |f|
+      let bestA = 0, bestF = Math.abs(f(0));
+      for (let a = -89; a <= 89; a++) {
+        const fv = Math.abs(f(a * DEG));
+        if (fv < bestF) { bestF = fv; bestA = a * DEG; }
+      }
+      return bestA;
+    }
+  }
+
+  // Бисекция
+  let alpha = (lo + hi) / 2;
+  for (let i = 0; i < 70; i++) {
+    const fm = f(alpha);
+    if (Math.abs(fm) < 1e-6) break;
+    if (flo * fm < 0) { hi = alpha; fhi = fm; }
+    else { lo = alpha; flo = fm; }
+    alpha = (lo + hi) / 2;
+  }
+
+  // Ньютон для уточнения
+  for (let i = 0; i < 30; i++) {
+    const fv = f(alpha);
+    if (Math.abs(fv) < 1e-8) break;
+    const h = 1e-7;
+    const df = (f(alpha + h) - f(alpha - h)) / (2 * h);
+    if (Math.abs(df) < 1e-14) break;
+    let step = fv / df;
+    if (step > 0.05) step = 0.05;
+    if (step < -0.05) step = -0.05;
+    alpha = alpha - step;
+    if (alpha < -89 * DEG) alpha = -89 * DEG;
+    if (alpha >  89 * DEG) alpha =  89 * DEG;
+  }
+  return alpha;
+}
+
+// ============================================================
+// СВЯЗЫВАНИЕ δ_i, δ_o, Аккермана (для синтеза)
+// Формула со знаком: sign(δ_i)·(cot(δ_o) − cot(δ_i)) = (A/100)·T/L
+// ============================================================
+function computeAckFromAngles(deltaI, deltaO) {
+  const T = params.track, L = params.wheelbase;
+  const absI = Math.abs(deltaI), absO = Math.abs(deltaO);
+  if (absI < 1e-6 || absO < 1e-6) return null;
+  const cotDiff = (1 / Math.tan(absO)) - (1 / Math.tan(absI));
+  return 100 * cotDiff * L / T;
+}
+
+function computeOuterFromAck(deltaI, ackPercent) {
+  const T = params.track, L = params.wheelbase;
+  const absI = Math.abs(deltaI);
+  if (absI < 1e-6) return null;
+  const cotI = 1 / Math.tan(absI);
+  const cotO = cotI + (ackPercent / 100) * T / L;
+  let absO;
+  if (Math.abs(cotO) > 1e-9) {
+    absO = Math.atan(1 / cotO);
+  } else {
+    absO = Math.PI / 2 * 0.999;
+  }
+  return Math.sign(deltaI) * absO;
+}
+
+// ============================================================
+// ОТРИСОВКА
+// ============================================================
+
+function fitCanvas(canvas) {
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  return { dpr, w, h };
+}
+
+// Границы обзора
+function computeBounds(showTurned, geom) {
+  const T = params.track;
+  const L = params.wheelbase;
+  const wheelR = params.wheelD / 2;
+  const padX = wheelR + 100;
+  const padY = wheelR + 100;
+
+  // Границы автомобиля
+  const carBounds = {
+    minX: -T / 2 - padX,
+    maxX:  T / 2 + padX,
+    minY: -L - padY,
+    maxY:  padY
+  };
+
+  // Для прямого вида: расширяем границы, чтобы включить полюс рычагов (если он есть)
+  if (!showTurned) {
+    if (geom.armPole) {
+      const apPad = 200;
+      return {
+        bounds: {
+          minX: Math.min(carBounds.minX, geom.armPole.x - apPad),
+          maxX: Math.max(carBounds.maxX, geom.armPole.x + apPad),
+          minY: Math.min(carBounds.minY, geom.armPole.y - apPad),
+          maxY: Math.max(carBounds.maxY, geom.armPole.y + apPad)
+        },
+        includesTurnCenter: false,
+        includesArmPole: true
+      };
+    }
+    return { bounds: carBounds, includesTurnCenter: false, includesArmPole: false };
+  }
+
+  if (!geom.turnCenter) {
+    return { bounds: carBounds, includesTurnCenter: false, includesArmPole: false };
+  }
+
+  // Границы с центром поворота
+  const tc = geom.turnCenter;
+  const tcPad = 300;
+  const fullBounds = {
+    minX: Math.min(carBounds.minX, tc.x - tcPad),
+    maxX: Math.max(carBounds.maxX, tc.x + tcPad),
+    minY: Math.min(carBounds.minY, tc.y - tcPad),
+    maxY: Math.max(carBounds.maxY, tc.y + tcPad)
+  };
+
+  return { bounds: fullBounds, includesTurnCenter: true, includesArmPole: false };
+}
+
+function drawScene(canvas, geom, showTurned) {
+  const { dpr, w: W, h: H } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  // Фон
+  ctx.fillStyle = '#070a0e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Сетка
+  ctx.strokeStyle = '#11161f';
+  ctx.lineWidth = 1;
+  const gridStep = 40;
+  for (let x = 0; x <= W; x += gridStep) {
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, H);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += gridStep) {
+    ctx.beginPath();
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(W, y + 0.5);
+    ctx.stroke();
+  }
+
+  const T = params.track;
+  const L = params.wheelbase;
+  const wheelR = params.wheelD / 2;
+
+  // Динамический масштаб
+  const { bounds, includesTurnCenter, includesArmPole } = computeBounds(showTurned, geom);
+  const viewW = bounds.maxX - bounds.minX;
+  const viewH = bounds.maxY - bounds.minY;
+  let scale = Math.min((W - 30) / viewW, (H - 30) / viewH);
+
+  // Если включение центра поворота делает автомобиль слишком мелким,
+  // откатываемся к обзору только автомобиля
+  const carSize = Math.max(T, L);
+  let tcVisible = false;
+  let apVisible = false;
+  if (includesTurnCenter && carSize * scale < 80) {
+    const carOnly = computeBounds(false, geom).bounds;
+    const cw = carOnly.maxX - carOnly.minX;
+    const ch = carOnly.maxY - carOnly.minY;
+    scale = Math.min((W - 30) / cw, (H - 30) / ch);
+    const cx = (carOnly.minX + carOnly.maxX) / 2;
+    const cy = (carOnly.minY + carOnly.maxY) / 2;
+    var originX = W / 2 - cx * scale;
+    var originY = H / 2 + cy * scale;
+  } else {
+    const cx = (bounds.minX + bounds.maxX) / 2;
+    const cy = (bounds.minY + bounds.maxY) / 2;
+    var originX = W / 2 - cx * scale;
+    var originY = H / 2 + cy * scale;
+    tcVisible = includesTurnCenter;
+    apVisible = includesArmPole;
+  }
+
+  const toCanvas = (x, y) => ({
+    x: originX + x * scale,
+    y: originY - y * scale
+  });
+
+  // === Продольная ось автомобиля (x = 0) ===
+  const axisTop = toCanvas(0, wheelR + 400);
+  const axisBot = toCanvas(0, -L - 400);
+  ctx.strokeStyle = '#5a6470';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 8]);
+  ctx.beginPath();
+  ctx.moveTo(axisTop.x, axisTop.y);
+  ctx.lineTo(axisBot.x, axisBot.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#7a8493';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Продольная ось', axisTop.x + 4, axisTop.y + 10);
+
+  // === Задняя ось ===
+  const rearY = -L;
+  const rearL = toCanvas(-T / 2 - 250, rearY);
+  const rearR = toCanvas( T / 2 + 250, rearY);
+  ctx.strokeStyle = '#5a6470';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([10, 6]);
+  ctx.beginPath();
+  ctx.moveTo(rearL.x, rearL.y);
+  ctx.lineTo(rearR.x, rearR.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#7a8493';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Задняя ось', originX, rearR.y + 16);
+
+  // === Задние колёса (схематично, длинной осью вдоль автомобиля) ===
+  function drawRearWheel(cx, cy) {
+    const c = toCanvas(cx, cy);
+    const w = wheelR * scale;       // полудлина (вдоль автомобиля)
+    const h = wheelR * 0.42 * scale; // полуширина
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(-Math.PI / 2);  // длинная ось → вертикально (вдоль автомобиля)
+    ctx.fillStyle = '#1a2331';
+    ctx.strokeStyle = '#3a4452';
+    ctx.lineWidth = 1;
+    ctx.fillRect(-w, -h, 2 * w, 2 * h);
+    ctx.strokeRect(-w, -h, 2 * w, 2 * h);
+    ctx.restore();
+  }
+  drawRearWheel(-T / 2, -L);
+  drawRearWheel( T / 2, -L);
+
+  // === Линии-продолжения ===
+  // Для повёрнутого вида: оси колёс + направления качения
+  if (showTurned) {
+    function drawWheelAxisLine(center, angle, color, length) {
+      const a = toCanvas(center.x - length * Math.cos(angle), center.y - length * Math.sin(angle));
+      const b = toCanvas(center.x + length * Math.cos(angle), center.y + length * Math.sin(angle));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    drawWheelAxisLine(geom.wl, geom.deltaL, 'rgba(140,150,160,0.4)', 8000);
+    drawWheelAxisLine(geom.wr, geom.deltaR, 'rgba(140,150,160,0.4)', 8000);
+
+    function drawWheelForwardDir(center, angle, color, length) {
+      const a = toCanvas(center.x, center.y);
+      const end = {
+        x: center.x + length * (-Math.sin(angle)),
+        y: center.y + length * Math.cos(angle)
+      };
+      const b = toCanvas(end.x, end.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    drawWheelForwardDir(geom.wl, geom.deltaL, 'rgba(200,210,220,0.55)', wheelR * 1.5);
+    drawWheelForwardDir(geom.wr, geom.deltaR, 'rgba(200,210,220,0.55)', wheelR * 1.5);
+  }
+
+  // Продолжения рулевых рычагов — рисуем всегда (и для прямого, и для повёрнутого вида)
+  // Они позволяют увидеть полюс рычагов — точку схождения продолжений рычагов.
+  function drawArmExtension(kp, end, color, length) {
+    const dir = { x: end.x - kp.x, y: end.y - kp.y };
+    const dlen = Math.hypot(dir.x, dir.y);
+    if (dlen < 1e-6) return;
+    const ux = dir.x / dlen, uy = dir.y / dlen;
+    const start = { x: kp.x - ux * length, y: kp.y - uy * length };
+    const fin = { x: end.x + ux * length, y: end.y + uy * length };
+    const a = toCanvas(start.x, start.y);
+    const b = toCanvas(fin.x, fin.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  drawArmExtension(geom.kpl, geom.armEndL, 'rgba(74,158,255,0.35)', 6000);
+  drawArmExtension(geom.kpr, geom.armEndR, 'rgba(74,158,255,0.35)', 6000);
+
+  // === Передние колёса ===
+  function drawWheel(center, angle, color) {
+    const c = toCanvas(center.x, center.y);
+    const w = wheelR * scale;
+    const h = wheelR * 0.42 * scale;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(-angle - Math.PI / 2);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#5a6470';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-w, -h, 2 * w, 2 * h);
+    ctx.strokeRect(-w, -h, 2 * w, 2 * h);
+    ctx.fillStyle = '#2a3441';
+    ctx.beginPath();
+    ctx.arc(0, 0, h * 0.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w * 0.75, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  drawWheel(geom.wl, geom.deltaL, '#2a3441');
+  drawWheel(geom.wr, geom.deltaR, '#2a3441');
+
+  // === Углы поворота на виде с повёрнутыми колёсами ===
+  if (showTurned && Math.abs(geom.deltaL) > 0.01 * DEG) {
+    function drawAngleArc(center, angle, label, color) {
+      const c = toCanvas(center.x, center.y);
+      const r = wheelR * 1.45 * scale;
+      if (r < 12) return; // слишком мелко — не рисуем
+      // canvas-углы: прямо = -π/2 (вверх), текущее = -π/2 - angle
+      const startA = -Math.PI / 2;
+      const endA = -Math.PI / 2 - angle;
+      const N = 30;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const a = startA + (endA - startA) * t;
+        const px = c.x + r * Math.cos(a);
+        const py = c.y + r * Math.sin(a);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Опорная линия (прямое направление колеса — вперёд)
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(c.x + r * Math.cos(startA), c.y + r * Math.sin(startA));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Подпись
+      const midA = (startA + endA) / 2;
+      const labelR = r + 14;
+      const lx = c.x + labelR * Math.cos(midA);
+      const ly = c.y + labelR * Math.sin(midA);
+      ctx.fillStyle = color;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      // Фон для читаемости
+      const labelText = label;
+      const m = ctx.measureText(labelText);
+      ctx.fillStyle = 'rgba(7,10,14,0.85)';
+      ctx.fillRect(lx - m.width / 2 - 3, ly - 8, m.width + 6, 16);
+      ctx.fillStyle = color;
+      ctx.fillText(labelText, lx, ly);
+    }
+    const diDeg = Math.abs(geom.deltaL) > Math.abs(geom.deltaR) ? geom.deltaL : geom.deltaR;
+    const doDeg = Math.abs(geom.deltaL) > Math.abs(geom.deltaR) ? geom.deltaR : geom.deltaL;
+    drawAngleArc(geom.wl, geom.deltaL, 'δ_i=' + (geom.deltaL / DEG).toFixed(1) + '°', '#ffaa4a');
+    drawAngleArc(geom.wr, geom.deltaR, 'δ_o=' + (geom.deltaR / DEG).toFixed(1) + '°', '#ffaa4a');
+  }
+
+  // === Шкворни ===
+  function drawKingpin(kp) {
+    const c = toCanvas(kp.x, kp.y);
+    ctx.fillStyle = '#4a9eff';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 4, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(74,158,255,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 9, 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  drawKingpin(geom.kpl);
+  drawKingpin(geom.kpr);
+
+  // === Рулевые рычаги ===
+  function drawArm(kp, end) {
+    const a = toCanvas(kp.x, kp.y);
+    const b = toCanvas(end.x, end.y);
+    ctx.strokeStyle = '#4a9eff';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.fillStyle = '#4a9eff';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 4, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  drawArm(geom.kpl, geom.armEndL);
+  drawArm(geom.kpr, geom.armEndR);
+
+  // === Рулевая тяга ===
+  const tl = toCanvas(geom.armEndL.x, geom.armEndL.y);
+  const tr = toCanvas(geom.armEndR.x, geom.armEndR.y);
+  ctx.strokeStyle = '#ffaa4a';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(tl.x, tl.y);
+  ctx.lineTo(tr.x, tr.y);
+  ctx.stroke();
+
+  // === Полюс рычагов (на прямом виде) и центр поворота / полюс поворота (на повёрнутом) ===
+  if (!showTurned) {
+    // Полюс рычагов — пересечение продолжений рулевых рычагов при прямых колёсах.
+    // Для идеального Аккермана он должен совпадать с задней осью.
+    if (geom.armPole) {
+      const c = toCanvas(geom.armPole.x, geom.armPole.y);
+      const pad = 30;
+      const visible = apVisible && c.x > -pad && c.x < W + pad && c.y > -pad && c.y < H + pad;
+      if (visible) {
+        ctx.strokeStyle = '#c5ff4a';
+        ctx.fillStyle = '#c5ff4a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 7, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(c.x - 10, c.y);
+        ctx.lineTo(c.x + 10, c.y);
+        ctx.moveTo(c.x, c.y - 10);
+        ctx.lineTo(c.x, c.y + 10);
+        ctx.stroke();
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const label = 'P (полюс рычагов)';
+        const m = ctx.measureText(label);
+        ctx.fillStyle = 'rgba(7,10,14,0.85)';
+        ctx.fillRect(c.x + 11, c.y - 8, m.width + 6, 16);
+        ctx.fillStyle = '#c5ff4a';
+        ctx.fillText(label, c.x + 14, c.y);
+      } else {
+        // За пределами — стрелка
+        const cx = W / 2, cy = H / 2;
+        const ang = Math.atan2(c.y - cy, c.x - cx);
+        const r = Math.min(W, H) / 2 - 30;
+        const ax = cx + Math.cos(ang) * r;
+        const ay = cy + Math.sin(ang) * r;
+        ctx.fillStyle = '#c5ff4a';
+        ctx.beginPath();
+        ctx.moveTo(ax + Math.cos(ang) * 8, ay + Math.sin(ang) * 8);
+        ctx.lineTo(ax - Math.cos(ang) * 4 - Math.sin(ang) * 6, ay - Math.sin(ang) * 4 + Math.cos(ang) * 6);
+        ctx.lineTo(ax - Math.cos(ang) * 4 + Math.sin(ang) * 6, ay - Math.sin(ang) * 4 - Math.cos(ang) * 6);
+        ctx.fill();
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('P→', ax + 6, ay + 4);
+      }
+    }
+  } else {
+    // === Центр поворота, полюс поворота, линия проекции ===
+    // Соединительная линия от центра поворота к внешнему колесу (визуализация радиуса)
+    if (geom.turnCenter && tcVisible) {
+      const tc = toCanvas(geom.turnCenter.x, geom.turnCenter.y);
+      const ow = toCanvas(geom.outerWheel.x, geom.outerWheel.y);
+      ctx.strokeStyle = 'rgba(255,90,90,0.3)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(tc.x, tc.y);
+      ctx.lineTo(ow.x, ow.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Линия проекции от центра поворота к полюсу поворота (горизонтальная)
+    if (geom.turnCenter && geom.turnPole && tcVisible) {
+      const tc = toCanvas(geom.turnCenter.x, geom.turnCenter.y);
+      const pp = toCanvas(geom.turnPole.x, geom.turnPole.y);
+      ctx.strokeStyle = 'rgba(74,255,136,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(tc.x, tc.y);
+      ctx.lineTo(pp.x, pp.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Точка: центр поворота C
+    function drawPoint(p, color, label, radius, visible) {
+      if (!p) return;
+      const c = toCanvas(p.x, p.y);
+      const pad = 30;
+      if (visible && c.x > -pad && c.x < W + pad && c.y > -pad && c.y < H + pad) {
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, radius, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(c.x - radius - 3, c.y);
+        ctx.lineTo(c.x + radius + 3, c.y);
+        ctx.moveTo(c.x, c.y - radius - 3);
+        ctx.lineTo(c.x, c.y + radius + 3);
+        ctx.stroke();
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        // Фон для читаемости
+        const m = ctx.measureText(label);
+        ctx.fillStyle = 'rgba(7,10,14,0.85)';
+        ctx.fillRect(c.x + radius + 4, c.y - 8, m.width + 4, 16);
+        ctx.fillStyle = color;
+        ctx.fillText(label, c.x + radius + 6, c.y);
+      } else {
+        // За пределами — стрелка от центра canvas
+        const cx = W / 2, cy = H / 2;
+        const ang = Math.atan2(c.y - cy, c.x - cx);
+        const r = Math.min(W, H) / 2 - 30;
+        const ax = cx + Math.cos(ang) * r;
+        const ay = cy + Math.sin(ang) * r;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(ax + Math.cos(ang) * 8, ay + Math.sin(ang) * 8);
+        ctx.lineTo(ax - Math.cos(ang) * 4 - Math.sin(ang) * 6, ay - Math.sin(ang) * 4 + Math.cos(ang) * 6);
+        ctx.lineTo(ax - Math.cos(ang) * 4 + Math.sin(ang) * 6, ay - Math.sin(ang) * 4 - Math.cos(ang) * 6);
+        ctx.fill();
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label + '→', ax + 6, ay + 4);
+      }
+    }
+    drawPoint(geom.turnCenter, '#ff5a5a', 'C', 8, tcVisible);
+    drawPoint(geom.turnPole,   '#4aff88', 'P', 6, tcVisible);
+  }
+
+  // === Подписи размеров ===
+  ctx.fillStyle = '#8a99a8';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  // T — колея
+  const tLeft = toCanvas(-T / 2, 60);
+  const tRight = toCanvas(T / 2, 60);
+  ctx.strokeStyle = '#5a6470';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(tLeft.x, tLeft.y);
+  ctx.lineTo(tRight.x, tRight.y);
+  ctx.moveTo(tLeft.x, tLeft.y - 3);
+  ctx.lineTo(tLeft.x, tLeft.y + 3);
+  ctx.moveTo(tRight.x, tRight.y - 3);
+  ctx.lineTo(tRight.x, tRight.y + 3);
+  ctx.stroke();
+  ctx.fillText('T = ' + (T / 1000).toFixed(2) + ' м', (tLeft.x + tRight.x) / 2, tLeft.y - 5);
+
+  // L — база
+  const lTop = toCanvas(T / 2 + 200, 0);
+  const lBot = toCanvas(T / 2 + 200, -L);
+  ctx.strokeStyle = '#5a6470';
+  ctx.beginPath();
+  ctx.moveTo(lTop.x, lTop.y);
+  ctx.lineTo(lBot.x, lBot.y);
+  ctx.moveTo(lTop.x - 3, lTop.y);
+  ctx.lineTo(lTop.x + 3, lTop.y);
+  ctx.moveTo(lBot.x - 3, lBot.y);
+  ctx.lineTo(lBot.x + 3, lBot.y);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(lTop.x + 8, (lTop.y + lBot.y) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillText('L = ' + (L / 1000).toFixed(2) + ' м', 0, 0);
+  ctx.restore();
+
+  ctx.textAlign = 'left';
+  ctx.restore();
+}
+
+// ============================================================
+// ОБНОВЛЕНИЕ UI
+// ============================================================
+
+let updatingSliders = false;
+
+function updateAll() {
+  const isSynth = params.mode === 'synthesize';
+
+  // Включение/выключение секций
+  document.getElementById('armAngle-field').classList.toggle('disabled', isSynth);
+  document.getElementById('armAngle').disabled = isSynth;
+  document.getElementById('outerAngle-field').classList.toggle('disabled', !isSynth);
+  document.getElementById('outerAngle').disabled = !isSynth;
+  document.getElementById('ackDesired-field').classList.toggle('disabled', !isSynth);
+  document.getElementById('ackDesired').disabled = !isSynth;
+
+  document.getElementById('mode-help').textContent = isSynth
+    ? 'Задаём целевые δ_i и δ_o (или % Аккермана) — β подбирается автоматически. Размеры рычагов и тяги сохраняются точно.'
+    : 'Заданы все размеры — проверяем фактические углы и коэффициент Аккермана при повороте.';
+
+  document.getElementById('angles-section-title').textContent = isSynth
+    ? 'Целевые углы поворота'
+    : 'Управление поворотом';
+
+  document.getElementById('angles-help').innerHTML = isSynth
+    ? 'Задаём <b>внутренний</b> δ<sub>i</sub> и <b>внешний</b> δ<sub>o</sub> углы (либо % Аккермана). β решается из условия точного равенства углов при сохранении длины тяги. Вид "повёрнуто" использует δ<sub>i</sub> как есть, δ<sub>o</sub> — фактически достигнутый.'
+    : 'Знак + — поворот влево, знак − — вправо. Ползунок задаёт угол <b>внутреннего</b> колеса. Угол внешнего колеса вычисляется из условия постоянства длины рулевой тяги.';
+
+  // Синтез: пересчитать β из (δ_i, δ_o).
+  // Используем симметрию: решаем как для левого поворота (|δ_i|, |δ_o|),
+  // α получается одинаковой для обоих направлений.
+  if (isSynth) {
+    const absDi = Math.abs(params.inputAngle * DEG);
+    const absDo = Math.abs(params.outerAngle * DEG);
+    if (absDi > 1e-6 && absDo > 1e-6) {
+      const alpha = solveAlphaForAngles(absDi, absDo);
+      params.armAngle = 90 - alpha / DEG;
+      const aa = document.getElementById('armAngle');
+      aa.value = params.armAngle.toFixed(1);
+      document.getElementById('armAngle-val').textContent = params.armAngle.toFixed(1) + '°';
+    }
+  }
+
+  // Геометрия "прямо"
+  const straight = computeGeometry(0, 0);
+
+  // Геометрия "повёрнуто"
+  const inputAngle = params.inputAngle * DEG;
+  let deltaL, deltaR;
+  if (Math.abs(inputAngle) < 1e-7) {
+    deltaL = 0; deltaR = 0;
+  } else if (inputAngle > 0) {
+    // Левый поворот: δ_L = inputAngle (внутреннее), δ_R ищем
+    deltaL = inputAngle;
+    deltaR = solveDeltaRGivenDeltaL(deltaL);
+  } else {
+    // Правый поворот: δ_R = inputAngle (внутреннее), δ_L ищем
+    deltaR = inputAngle;
+    deltaL = solveDeltaLGivenDeltaR(deltaR);
+  }
+  const turned = computeGeometry(deltaL, deltaR);
+
+  // В режиме синтеза: проверить, что фактически достигнутый δ_o соответствует целевому
+  if (isSynth && Math.abs(inputAngle) > 1e-7) {
+    const actualAck = turned.ackCoeff ? turned.ackCoeff * 100 : null;
+    // Обновить ползунок Аккермана на фактическое значение (без рекурсии)
+    if (actualAck !== null && !updatingSliders) {
+      const clamped = Math.max(-130, Math.min(130, actualAck));
+      // Не обновляем params.ackDesired — пусть пользователь видит свой ввод.
+      // Но если фактически сильно отличается, подсветим.
+    }
+  }
+
+  // Отрисовка
+  drawScene(document.getElementById('canvas-straight'), straight, false);
+  drawScene(document.getElementById('canvas-turned'),  turned,  true);
+
+  // Результаты
+  const setVal = (id, txt, cls) => {
+    const el = document.getElementById(id);
+    el.textContent = txt;
+    el.className = 'value' + (cls ? ' ' + cls : '');
+  };
+
+  if (Math.abs(inputAngle) < 1e-7) {
+    setVal('res-di', '0.00°');
+    setVal('res-do', '0.00°');
+    setVal('res-ideal-do', '—', 'muted');
+    setVal('res-ack-err', '—', 'muted');
+    setVal('res-ack', isSynth ? params.ackDesired.toFixed(0) + '%' : '—', 'muted');
+    setVal('res-radius', '∞', 'muted');
+    setVal('res-center', '∞', 'muted');
+    setVal('res-pole', '—', 'muted');
+  } else {
+    const innerDeg = (turned.innerAngle / DEG);
+    const outerDeg = (turned.outerAngle / DEG);
+    setVal('res-di', innerDeg.toFixed(2) + '°');
+    setVal('res-do', outerDeg.toFixed(2) + '°');
+
+    if (turned.idealOuter !== null) {
+      const idealOuterDeg = Math.sign(turned.innerAngle) * turned.idealOuter / DEG;
+      setVal('res-ideal-do', idealOuterDeg.toFixed(2) + '°', 'muted');
+    } else {
+      setVal('res-ideal-do', '—', 'muted');
+    }
+
+    if (turned.ackError !== null) {
+      const errCls = Math.abs(turned.ackError) < 0.3 ? 'good' : (Math.abs(turned.ackError) < 1.5 ? 'warn' : 'error');
+      setVal('res-ack-err', (turned.ackError >= 0 ? '+' : '') + turned.ackError.toFixed(2) + '°', errCls);
+    } else {
+      setVal('res-ack-err', '—', 'muted');
+    }
+
+    if (turned.ackCoeff !== null) {
+      const pct = turned.ackCoeff * 100;
+      let cls;
+      if (isSynth) {
+        const target = params.ackDesired;
+        cls = Math.abs(pct - target) < 3 ? 'good' : (Math.abs(pct - target) < 15 ? 'warn' : 'error');
+      } else {
+        cls = Math.abs(pct - 100) < 5 ? 'good' : (Math.abs(pct - 100) < 20 ? 'warn' : 'error');
+      }
+      setVal('res-ack', pct.toFixed(1) + '%', cls);
+    } else {
+      setVal('res-ack', '—', 'muted');
+    }
+
+    if (turned.turnRadius !== null) {
+      setVal('res-radius', (turned.turnRadius / 1000).toFixed(2) + ' м');
+    } else {
+      setVal('res-radius', '—', 'muted');
+    }
+
+    if (turned.turnCenter) {
+      setVal('res-center', `${(turned.turnCenter.x / 1000).toFixed(2)}, ${(turned.turnCenter.y / 1000).toFixed(2)}`);
+    } else {
+      setVal('res-center', '∞', 'muted');
+    }
+
+    if (turned.turnPole) {
+      setVal('res-pole', `${(turned.turnPole.x / 1000).toFixed(2)}, ${(turned.turnPole.y / 1000).toFixed(2)}`);
+    } else {
+      setVal('res-pole', '—', 'muted');
+    }
+  }
+
+  setVal('res-tierod', (turned.initialTieRod / 1000).toFixed(3) + ' м', 'muted');
+  setVal('res-kp', (getKingpinDist() / 1000).toFixed(3) + ' м', 'muted');
+}
+
+// ============================================================
+// ПРИВЯЗКА UI
+// ============================================================
+
+function bindSlider(id, key, suffix, decimals) {
+  const el = document.getElementById(id);
+  const val = document.getElementById(id + '-val');
+  const fmt = (v) => (decimals ? v.toFixed(decimals) : v) + suffix;
+  el.addEventListener('input', () => {
+    params[key] = parseFloat(el.value);
+    val.textContent = fmt(params[key]);
+    updateAll();
+  });
+  val.textContent = fmt(params[key]);
+}
+
+bindSlider('track',     'track',     ' мм', 0);
+bindSlider('wheelbase', 'wheelbase', ' мм', 0);
+bindSlider('scrub',     'scrub',     ' мм', 0);
+bindSlider('wheelD',    'wheelD',    ' мм', 0);
+bindSlider('armLen',    'armLen',    ' мм', 0);
+
+// β — пользовательский ввод (только анализ)
+document.getElementById('armAngle').addEventListener('input', e => {
+  if (params.mode === 'synthesize') return;
+  params.armAngle = parseFloat(e.target.value);
+  document.getElementById('armAngle-val').textContent = params.armAngle.toFixed(1) + '°';
+  updateAll();
+});
+
+// δ_i — в обоих режимах
+document.getElementById('inputAngle').addEventListener('input', e => {
+  params.inputAngle = parseFloat(e.target.value);
+  document.getElementById('inputAngle-val').textContent = params.inputAngle.toFixed(1) + '°';
+  if (params.mode === 'synthesize') {
+    // Сохраняем Аккерман, пересчитываем δ_o
+    updatingSliders = true;
+    const newOuter = computeOuterFromAck(params.inputAngle * DEG, params.ackDesired);
+    if (newOuter !== null) {
+      params.outerAngle = newOuter / DEG;
+      const oa = document.getElementById('outerAngle');
+      oa.value = params.outerAngle.toFixed(1);
+      document.getElementById('outerAngle-val').textContent = params.outerAngle.toFixed(1) + '°';
+    }
+    updatingSliders = false;
+  }
+  updateAll();
+});
+
+// δ_o — только синтез; изменяет Аккерман
+document.getElementById('outerAngle').addEventListener('input', e => {
+  if (params.mode !== 'synthesize' || updatingSliders) return;
+  params.outerAngle = parseFloat(e.target.value);
+  document.getElementById('outerAngle-val').textContent = params.outerAngle.toFixed(1) + '°';
+  // Пересчитать Аккерман
+  updatingSliders = true;
+  const newAck = computeAckFromAngles(params.inputAngle * DEG, params.outerAngle * DEG);
+  if (newAck !== null) {
+    params.ackDesired = Math.max(-130, Math.min(130, newAck));
+    const ad = document.getElementById('ackDesired');
+    ad.value = Math.round(params.ackDesired);
+    document.getElementById('ackDesired-val').textContent = Math.round(params.ackDesired) + '%';
+  }
+  updatingSliders = false;
+  updateAll();
+});
+
+// Аккерман % — только синтез; изменяет δ_o
+document.getElementById('ackDesired').addEventListener('input', e => {
+  if (params.mode !== 'synthesize' || updatingSliders) return;
+  params.ackDesired = parseFloat(e.target.value);
+  document.getElementById('ackDesired-val').textContent = Math.round(params.ackDesired) + '%';
+  // Пересчитать δ_o
+  updatingSliders = true;
+  const newOuter = computeOuterFromAck(params.inputAngle * DEG, params.ackDesired);
+  if (newOuter !== null) {
+    params.outerAngle = newOuter / DEG;
+    const oa = document.getElementById('outerAngle');
+    oa.value = params.outerAngle.toFixed(1);
+    document.getElementById('outerAngle-val').textContent = params.outerAngle.toFixed(1) + '°';
+  }
+  updatingSliders = false;
+  updateAll();
+});
+
+// Переключение режима
+document.querySelectorAll('.mode-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    params.mode = btn.dataset.mode;
+    // При переходе в синтез: синхронизируем δ_o и Аккерман с текущим δ_i
+    if (params.mode === 'synthesize') {
+      updatingSliders = true;
+      const newOuter = computeOuterFromAck(params.inputAngle * DEG, params.ackDesired);
+      if (newOuter !== null) {
+        params.outerAngle = newOuter / DEG;
+        const oa = document.getElementById('outerAngle');
+        oa.value = params.outerAngle.toFixed(1);
+        document.getElementById('outerAngle-val').textContent = params.outerAngle.toFixed(1) + '°';
+      }
+      updatingSliders = false;
+    }
+    updateAll();
+  });
+});
+
+// Перерисовка при изменении размера окна
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(updateAll, 100);
+});
+
+// Первичная отрисовка
+updateAll();
+</script>
+</body>
+</html>

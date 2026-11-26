@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Синтез геометрии двухрычажной подвески</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #1e293b; overflow: hidden; height: 100vh; }
+.app { display: flex; height: 100vh; }
+
+/* Left panel */
+.panel { width: 400px; min-width: 360px; background: #f8fafc; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; }
+.panel-header { padding: 14px 16px; background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.03)); border-bottom: 1px solid #e2e8f0; }
+.panel-header h1 { font-size: 17px; font-weight: 700; color: #0f172a; }
+.panel-header p { font-size: 12px; color: #64748b; margin-top: 3px; }
+.btn-row { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; }
+.btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 6px; justify-content: center; }
+.btn-primary { background: #3b82f6; color: white; border-color: #3b82f6; }
+.btn-primary:hover { background: #2563eb; }
+.btn-outline { background: transparent; color: #64748b; border-color: #cbd5e1; }
+.btn-outline:hover { background: #f1f5f9; color: #334155; }
+
+/* Tabs */
+.tabs-header { display: flex; gap: 2px; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+.tab-btn { flex: 1; padding: 6px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; background: transparent; color: #64748b; border: none; transition: all 0.15s; font-weight: 500; }
+.tab-btn.active { background: #3b82f6; color: white; }
+.tab-btn:hover:not(.active) { background: #e2e8f0; color: #334155; }
+.tab-content { flex: 1; overflow-y: auto; display: none; padding-bottom: 8px; }
+.tab-content.active { display: block; }
+.tab-content::-webkit-scrollbar { width: 6px; }
+.tab-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+/* Cards */
+.card { margin: 8px; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; background: #ffffff; }
+.card-header { padding: 8px 12px; display: flex; align-items: center; gap: 8px; background: #f8fafc; }
+.card-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+.card-header h3 { font-size: 13px; font-weight: 600; color: #334155; }
+.card-body { padding: 8px 12px 12px; }
+.joint-row { margin-bottom: 10px; }
+.joint-row label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #64748b; margin-bottom: 4px; }
+.joint-row label .badge { font-size: 9px; padding: 1px 6px; border-radius: 3px; background: #e2e8f0; color: #475569; font-weight: 600; }
+.joint-row .inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.joint-row .input-group { display: flex; flex-direction: column; gap: 2px; }
+.joint-row .input-group span { font-size: 9px; color: #94a3b8; text-transform: uppercase; }
+.joint-row input { width: 100%; padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 12px; font-family: 'Consolas', monospace; }
+.joint-row input:focus { outline: none; border-color: #3b82f6; }
+
+/* Travel tab */
+.travel-row { margin: 8px 12px; padding: 10px; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; }
+.travel-row label { display: block; font-size: 12px; font-weight: 500; color: #334155; margin-bottom: 6px; }
+.travel-row input[type="number"] { width: 80px; padding: 5px 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 12px; font-family: monospace; }
+.travel-row input[type="range"] { width: 100%; margin-top: 6px; }
+.travel-hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+.anim-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.anim-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #334155; cursor: pointer; margin-bottom: 0; }
+
+/* Main area */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* 3D Viewer */
+.viewer { flex: 1; position: relative; background: #ffffff; }
+.viewer canvas { width: 100% !important; height: 100% !important; }
+.overlay-info { position: absolute; top: 12px; left: 12px; background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #64748b; border: 1px solid #e2e8f0; pointer-events: none; }
+.view-buttons { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
+.view-btn { padding: 5px 10px; font-size: 11px; font-weight: 600; border-radius: 4px; cursor: pointer; background: rgba(255,255,255,0.9); border: 1px solid #e2e8f0; color: #334155; transition: all 0.15s; backdrop-filter: blur(4px); }
+.view-btn:hover { background: #3b82f6; color: white; border-color: #3b82f6; }
+.view-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+.legend { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); border-radius: 6px; padding: 10px 14px; font-size: 11px; border: 1px solid #e2e8f0; color: #334155; }
+.legend .legend-title { font-weight: 600; margin-bottom: 4px; }
+.legend .legend-item { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.legend .legend-item .line { width: 14px; height: 3px; border-radius: 1px; }
+.gizmo-hint { position: absolute; bottom: 12px; right: 12px; background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); border-radius: 6px; padding: 10px 14px; font-size: 11px; border: 1px solid #e2e8f0; color: #334155; max-width: 220px; }
+.gizmo-hint b { color: #0f172a; }
+
+/* Charts */
+.charts { height: 260px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; padding: 8px; overflow-x: auto; }
+.chart-box { min-width: 220px; flex: 1; display: flex; flex-direction: column; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; }
+.chart-box canvas { flex: 1; width: 100%; height: 100%; display: block; }
+</style>
+<base target="_blank">
+</head>
+<body>
+<div class="app">
+  <!-- Left Panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <h1>Синтез двухрычажной подвески</h1>
+      <p>Кинематика, графики, интерактивное редактирование</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="resetDefaults()">&#8634; Сброс</button>
+    </div>
+    <div class="tabs-header">
+      <button class="tab-btn active" onclick="switchTab('joints')">Шарниры</button>
+      <button class="tab-btn" onclick="switchTab('travel')">Ход</button>
+    </div>
+    <div id="tab-joints" class="tab-content active"></div>
+    <div id="tab-travel" class="tab-content"></div>
+  </div>
+
+  <!-- Main: 3D + Charts -->
+  <div class="main">
+    <div class="viewer" id="viewer">
+      <div class="overlay-info">Вращение: ЛКМ | Масштаб: колёсико | Панорама: ПКМ<br>Тащите осевые стрелки для перемещения точек</div>
+      <div class="view-buttons">
+        <button class="view-btn" onclick="setView('front')">Спереди</button>
+        <button class="view-btn" onclick="setView('side')">Сбоку</button>
+        <button class="view-btn" onclick="setView('top')">Сверху</button>
+        <button class="view-btn active" onclick="setView('iso')">3D</button>
+      </div>
+      <div class="legend">
+        <div class="legend-title">Обозначения:</div>
+        <div class="legend-item"><span class="line" style="background:#ef4444"></span>Нижний рычаг</div>
+        <div class="legend-item"><span class="line" style="background:#3b82f6"></span>Верхний рычаг</div>
+        <div class="legend-item"><span class="line" style="background:#22c55e"></span>Рулевая тяга</div>
+        <div class="legend-item"><span class="line" style="background:#fbbf24"></span>Ось колеса</div>
+        <div class="legend-item"><span class="line" style="background:#a855f7"></span>Пружина</div>
+      </div>
+      <div class="gizmo-hint">
+        <b>Оси перемещения:</b><br>
+        <span style="color:#ef4444">■</span> Красная — ось X (продольная)<br>
+        <span style="color:#0000ff">■</span> Синяя — ось Y (поперечная)<br>
+        <span style="color:#22c55e">■</span> Зелёная — ось Z (вертикальная)
+      </div>
+    </div>
+    <div class="charts" id="charts"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ============================================================
+// DATA & STATE
+// ============================================================
+const SCALE = 0.001;
+const JOINT_DEFS = [
+  { id:'LWFI', label:'Нижний рычаг передн. внутр.', short:'LWFI', pos:{x:200,y:200,z:100}, color:'#ef4444', group:'lower' },
+  { id:'LWRI', label:'Нижний рычаг задн. внутр.', short:'LWRI', pos:{x:-200,y:200,z:100}, color:'#f97316', group:'lower' },
+  { id:'LWO',  label:'Нижний рычаг наружный', short:'LWO', pos:{x:0,y:650,z:130}, color:'#dc2626', group:'lower' },
+  { id:'UWFI', label:'Верхний рычаг передн. внутр.', short:'UWFI', pos:{x:160,y:220,z:380}, color:'#3b82f6', group:'upper' },
+  { id:'UWRI', label:'Верхний рычаг задн. внутр.', short:'UWRI', pos:{x:-140,y:220,z:380}, color:'#6366f1', group:'upper' },
+  { id:'UWO',  label:'Верхний рычаг наружный', short:'UWO', pos:{x:0,y:630,z:360}, color:'#2563eb', group:'upper' },
+  { id:'OTR',  label:'Наружный шарнир рул. тяги', short:'OTR', pos:{x:60,y:640,z:220}, color:'#22c55e', group:'track' },
+  { id:'ITR',  label:'Внутренний шарнир рул. тяги', short:'ITR', pos:{x:250,y:240,z:220}, color:'#16a34a', group:'track' },
+  { id:'WS',   label:'Ось колеса (шпиндель)', short:'WS', pos:{x:0,y:660,z:240}, color:'#fbbf24', group:'wheel' },
+  { id:'WC',   label:'Центр колеса', short:'WC', pos:{x:0,y:740,z:240}, color:'#f59e0b', group:'wheel' },
+  { id:'SPL',  label:'Пружина (нижняя точка)', short:'SPL', pos:{x:0,y:450,z:190}, color:'#a855f7', group:'spring' },
+  { id:'SPU',  label:'Пружина (верхняя точка)', short:'SPU', pos:{x:0,y:420,z:500}, color:'#7c3aed', group:'spring' },
+];
+
+const LINKS = [
+  { from:'LWFI', to:'LWO', color:'#ef4444', thickness:0.006 },
+  { from:'LWRI', to:'LWO', color:'#f97316', thickness:0.006 },
+  { from:'LWFI', to:'LWRI', color:'#dc2626', thickness:0.005 },
+  { from:'UWFI', to:'UWO', color:'#3b82f6', thickness:0.006 },
+  { from:'UWRI', to:'UWO', color:'#6366f1', thickness:0.006 },
+  { from:'UWFI', to:'UWRI', color:'#2563eb', thickness:0.005 },
+  { from:'ITR',  to:'OTR', color:'#22c55e', thickness:0.004 },
+  { from:'LWO',  to:'UWO', color:'#737373', thickness:0.003 },
+  { from:'OTR',  to:'UWO', color:'#525252', thickness:0.003 },
+  { from:'OTR',  to:'LWO', color:'#525252', thickness:0.003 },
+  { from:'WS',   to:'WC',  color:'#fbbf24', thickness:0.004 },
+  { from:'WS',   to:'UWO', color:'#737373', thickness:0.003 },
+  { from:'WS',   to:'LWO', color:'#737373', thickness:0.003 },
+  { from:'SPL',  to:'SPU', color:'#a855f7', isSpring:true },
+];
+
+let joints = JOINT_DEFS.map(j => ({...j, pos:{...j.pos}}));
+let travelParams = { minAngle: -12, maxAngle: 12, currentPct: 50 };
+let kinematicData = [];
+let selectedJoint = null;
+let isDragging = false;
+let dragAxis = null;
+let dragStartJointPos = null;
+let dragStartThreePos = null;
+let currentJm = null;
+let animState = { running: false, dir: 1 };
+
+// ============================================================
+// VECTOR MATH
+// ============================================================
+const V = {
+  add: (a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z}),
+  sub: (a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z}),
+  scale: (a,s)=>({x:a.x*s,y:a.y*s,z:a.z*s}),
+  dot: (a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,
+  cross: (a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x}),
+  mag: (a)=>Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),
+  norm: (a)=>{const m=V.mag(a);return m<1e-12?{x:0,y:0,z:0}:{x:a.x/m,y:a.y/m,z:a.z/m};},
+  dist: (a,b)=>V.mag(V.sub(a,b)),
+};
+
+function rotateVector(v, axis, angle) {
+  const a = V.norm(axis);
+  const dot = V.dot(v, a);
+  const vPar = V.scale(a, dot);
+  const vPerp = V.sub(v, vPar);
+  const cr = V.cross(a, vPerp);
+  const vPerpRot = V.add(V.scale(vPerp, Math.cos(angle)), V.scale(cr, Math.sin(angle)));
+  return V.add(vPar, vPerpRot);
+}
+
+// ============================================================
+// KINEMATICS SOLVER
+// ============================================================
+let consts = {wheelRadius:320};
+
+function updateConstants() {
+  const g = id => joints.find(j=>j.id===id).pos;
+  consts.dU1 = V.dist(g('UWO'), g('UWFI'));
+  consts.dU2 = V.dist(g('UWO'), g('UWRI'));
+  consts.dUL = V.dist(g('UWO'), g('LWO'));
+  consts.dT  = V.dist(g('OTR'), g('ITR'));
+  consts.dTL = V.dist(g('OTR'), g('LWO'));
+  consts.dTU = V.dist(g('OTR'), g('UWO'));
+  consts.lowerAxis = V.norm(V.sub(g('LWRI'), g('LWFI')));
+  consts.spring0 = V.dist(g('SPU'), g('SPL'));
+  if (!consts.wheelRadius) consts.wheelRadius = 320;
+}
+
+function intersectThreeSpheres(c1, r1, c2, r2, c3, r3, hint) {
+  const d = V.dist(c1, c2);
+  if (d < 1e-12) return null;
+  const u = V.norm(V.sub(c2, c1));
+  const a = (r1*r1 - r2*r2 + d*d) / (2*d);
+  const h2 = r1*r1 - a*a;
+  if (h2 < -1e-6) return null;
+  const h = Math.sqrt(Math.max(0, h2));
+  const P = V.add(c1, V.scale(u, a));
+  
+  let arb = Math.abs(u.x) < 0.9 ? {x:1,y:0,z:0} : {x:0,y:1,z:0};
+  const v1 = V.norm(V.cross(u, arb));
+  const v2 = V.cross(u, v1);
+  
+  const w = V.sub(P, c3);
+  const w1 = V.dot(w, v1), w2 = V.dot(w, v2);
+  const wSq = V.dot(w, w);
+  const C = (r3*r3 - h*h - wSq) / (2*h);
+  const R = Math.sqrt(w1*w1 + w2*w2);
+  
+  if (R < 1e-12) {
+    let bestPt=null, bestDst=Infinity;
+    for (let i=0; i<36; i++) {
+      const phi = i*Math.PI*2/36;
+      const pt = V.add(P, V.add(V.scale(v1, h*Math.cos(phi)), V.scale(v2, h*Math.sin(phi))));
+      const dst = V.dist(pt, hint);
+      if (dst < bestDst) { bestDst=dst; bestPt=pt; }
+    }
+    return bestPt;
+  }
+  
+  const cosDelta = C / R;
+  if (cosDelta < -1 || cosDelta > 1) {
+    const alpha = Math.atan2(w2, w1);
+    const phi = alpha;
+    return V.add(P, V.add(V.scale(v1, h*Math.cos(phi)), V.scale(v2, h*Math.sin(phi))));
+  }
+  
+  const delta = Math.acos(Math.max(-1, Math.min(1, cosDelta)));
+  const alpha = Math.atan2(w2, w1);
+  const cand = [
+    V.add(P, V.add(V.scale(v1, h*Math.cos(alpha+delta)), V.scale(v2, h*Math.sin(alpha+delta)))),
+    V.add(P, V.add(V.scale(v1, h*Math.cos(alpha-delta)), V.scale(v2, h*Math.sin(alpha-delta)))),
+  ];
+  return V.dist(cand[0], hint) < V.dist(cand[1], hint) ? cand[0] : cand[1];
+}
+
+function kabschTransform(P, Q) {
+  const n = P.length;
+  let pCent = {x:0,y:0,z:0}, qCent = {x:0,y:0,z:0};
+  for (let i=0;i<n;i++) { pCent=V.add(pCent,P[i]); qCent=V.add(qCent,Q[i]); }
+  pCent = V.scale(pCent, 1/n); qCent = V.scale(qCent, 1/n);
+  
+  const p0 = V.norm(V.sub(P[1], P[0]));
+  const p1 = V.norm(V.cross(V.sub(P[2], P[0]), p0));
+  const p2 = V.cross(p0, p1);
+  
+  const q0 = V.norm(V.sub(Q[1], Q[0]));
+  const q1 = V.norm(V.cross(V.sub(Q[2], Q[0]), q0));
+  const q2 = V.cross(q0, q1);
+  
+  return {
+    apply: (v) => {
+      const vp = V.sub(v, pCent);
+      return V.add(V.add(V.scale(q0, V.dot(p0, vp)), V.add(V.scale(q1, V.dot(p1, vp)), V.scale(q2, V.dot(p2, vp)))), qCent);
+    }
+  };
+}
+
+function computeKinematics(thetaRad) {
+  const g = id => joints.find(j=>j.id===id).pos;
+  const jm = {};
+  
+  const lwfi = g('LWFI'), lwri = g('LWRI'), lwo0 = g('LWO');
+  const lwo = V.add(lwfi, rotateVector(V.sub(lwo0, lwfi), consts.lowerAxis, thetaRad));
+  jm['LWO'] = lwo;
+  
+  const uwfi = g('UWFI'), uwri = g('UWRI'), uwo0 = g('UWO');
+  const uwo = intersectThreeSpheres(uwfi, consts.dU1, uwri, consts.dU2, lwo, consts.dUL, uwo0);
+  if (!uwo) return null;
+  jm['UWO'] = uwo;
+  
+  const itr = g('ITR'), otr0 = g('OTR');
+  const otr = intersectThreeSpheres(itr, consts.dT, lwo, consts.dTL, uwo, consts.dTU, otr0);
+  if (!otr) return null;
+  jm['OTR'] = otr;
+  
+  const kabsch = kabschTransform([lwo0, uwo0, otr0], [lwo, uwo, otr]);
+  jm['WS'] = kabsch.apply(g('WS'));
+  jm['WC'] = kabsch.apply(g('WC'));
+  
+  const spl0 = g('SPL');
+  jm['SPL'] = V.add(lwfi, rotateVector(V.sub(spl0, lwfi), consts.lowerAxis, thetaRad));
+  jm['SPU'] = g('SPU');
+  
+  return jm;
+}
+
+function computeAll() {
+  updateConstants();
+  kinematicData = [];
+  const steps = 80;
+  const minA = travelParams.minAngle * Math.PI/180;
+  const maxA = travelParams.maxAngle * Math.PI/180;
+  const wc0 = joints.find(j=>j.id==='WC').pos;
+  
+  for (let i=0; i<=steps; i++) {
+    const t = i/steps;
+    const theta = minA + t*(maxA-minA);
+    const jm = computeKinematics(theta);
+    if (!jm) continue;
+    
+    const wc = jm['WC'], ws = jm['WS'];
+    const s = V.norm(V.sub(wc, ws));
+    const camber = Math.atan2(s.z, s.y) * 180/Math.PI;
+    
+    const k = V.norm(V.sub(jm['UWO'], jm['LWO']));
+    const caster = -Math.atan2(k.x, k.z) * 180/Math.PI;
+    
+    const up = {x:0,y:0,z:1};
+    const d = V.norm(V.cross(s, up));
+    const toe = -Math.atan2(d.y, d.x) * 180/Math.PI;
+    
+    const track = 2 * wc.y;
+    const travel = wc.z - wc0.z;
+    const springLen = V.dist(jm['SPU'], jm['SPL']);
+    
+    kinematicData.push({theta, travel, track, camber, caster, toe, springLen, wc, jm});
+  }
+  
+  for (let i=0; i<kinematicData.length; i++) {
+    if (i===0) kinematicData[i].motionRatio = 0;
+    else {
+      const ds = kinematicData[i].springLen - kinematicData[i-1].springLen;
+      const dw = kinematicData[i].travel - kinematicData[i-1].travel;
+      kinematicData[i].motionRatio = Math.abs(dw)>1e-6 ? Math.abs(ds/dw) : 0;
+    }
+  }
+  if (kinematicData.length>1) kinematicData[0].motionRatio = kinematicData[1].motionRatio;
+}
+
+// ============================================================
+// THREE.JS SCENE
+// ============================================================
+let scene, camera, renderer, controls;
+let dynamicObjects = [];
+let jointMeshes = [];
+let gizmoGroup = null;
+let sceneCenter = new THREE.Vector3(0, 0.2, 0);
+
+function toThree(v) { return new THREE.Vector3(v.x*SCALE, v.z*SCALE, -v.y*SCALE); }
+
+function initScene() {
+  const container = document.getElementById('viewer');
+  scene = new THREE.Scene();
+  const aspect = container.clientWidth / container.clientHeight;
+  const frustumSize = 1.0;
+  camera = new THREE.OrthographicCamera(-frustumSize*aspect/2, frustumSize*aspect/2, frustumSize/2, -frustumSize/2, 0.01, 100);
+  camera.position.set(0.5, 0.7, 0.8);
+  camera.lookAt(sceneCenter);
+  
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setClearColor(0xffffff);
+  container.appendChild(renderer.domElement);
+  
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.1;
+  controls.target.copy(sceneCenter); controls.update();
+  
+  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+  const d1 = new THREE.DirectionalLight(0xffffff, 0.6); d1.position.set(5,8,5); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0xffffff, 0.3); d2.position.set(-3,2,-5); scene.add(d2);
+  
+  rebuildScene();
+  window.addEventListener('resize', onWindowResize);
+  setupInteraction();
+  animate();
+}
+
+function onWindowResize() {
+  const container = document.getElementById('viewer');
+  const a = container.clientWidth / container.clientHeight;
+  camera.left = -1.0 * a / 2; camera.right = 1.0 * a / 2;
+  camera.top = 0.5; camera.bottom = -0.5;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  buildCharts();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function clearDynamic() {
+  dynamicObjects.forEach(o => scene.remove(o));
+  dynamicObjects = [];
+  jointMeshes = [];
+}
+
+function createThickLine(from, to, color, radius) {
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const len = dir.length();
+  if (len < 1e-6) return null;
+  const g = new THREE.CylinderGeometry(radius, radius, len, 8, 1);
+  const m = new THREE.MeshStandardMaterial({color, transparent:true, opacity:0.85, roughness:0.4, metalness:0.3});
+  const mesh = new THREE.Mesh(g, m);
+  mesh.position.copy(from.clone().add(to).multiplyScalar(0.5));
+  const yAxis = new THREE.Vector3(0,1,0);
+  const d = dir.clone().normalize();
+  if (Math.abs(d.dot(yAxis)) > 0.9999) { if (d.y < 0) mesh.rotation.z = Math.PI; }
+  else mesh.quaternion.setFromUnitVectors(yAxis, d);
+  return mesh;
+}
+
+function addSpring(lower, upper, color) {
+  const dir = new THREE.Vector3().subVectors(upper, lower);
+  const len = dir.length();
+  const numCoils = 8, coilR = 0.012;
+  const straightLen = len*0.08, coilLen = len - 2*straightLen;
+  const d = dir.clone().normalize();
+  const up = new THREE.Vector3(0,1,0);
+  let right = new THREE.Vector3().crossVectors(d, up).normalize();
+  if (right.length()<0.1) right.crossVectors(d, new THREE.Vector3(1,0,0)).normalize();
+  const forward = new THREE.Vector3().crossVectors(right, d).normalize();
+  const pts = [lower.clone()];
+  pts.push(lower.clone().add(d.clone().multiplyScalar(straightLen)));
+  for (let i=0; i<=numCoils*20; i++) {
+    const t = i/(numCoils*20);
+    const ang = t*numCoils*Math.PI*2;
+    const c = lower.clone().add(d.clone().multiplyScalar(straightLen+t*coilLen));
+    const off = right.clone().multiplyScalar(Math.cos(ang)*coilR).add(forward.clone().multiplyScalar(Math.sin(ang)*coilR));
+    pts.push(c.add(off));
+  }
+  pts.push(upper.clone().add(d.clone().multiplyScalar(-straightLen)));
+  pts.push(upper.clone());
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  const m = new THREE.LineBasicMaterial({color, linewidth:2, transparent:true, opacity:0.8});
+  const line = new THREE.Line(g, m);
+  scene.add(line); dynamicObjects.push(line);
+}
+
+function addWheel(ws, wc) {
+  if (!ws || !wc) return;
+  const wc3 = toThree(wc);
+  const ws3 = toThree(ws);
+  const axis = wc3.clone().sub(ws3).normalize();
+  const wheelR = consts.wheelRadius * SCALE;
+  const group = new THREE.Group();
+  group.position.copy(wc3);
+  const defDir = new THREE.Vector3(0,0,1);
+  const q = new THREE.Quaternion().setFromUnitVectors(defDir, axis);
+  group.setRotationFromQuaternion(q);
+  
+  const tire = new THREE.Mesh(
+    new THREE.TorusGeometry(wheelR*0.78, wheelR*0.22, 16, 36),
+    new THREE.MeshStandardMaterial({color:0x333333, roughness:0.9, metalness:0.1, transparent:true, opacity:0.35})
+  );
+  group.add(tire);
+  
+  const rimR = wheelR * 0.55;
+  for (let i=0; i<5; i++) {
+    const ang = (i/5)*Math.PI*2;
+    const pts = [new THREE.Vector3(Math.cos(ang)*0.015, Math.sin(ang)*0.015, 0), new THREE.Vector3(Math.cos(ang)*rimR, Math.sin(ang)*rimR, 0)];
+    const sg = new THREE.BufferGeometry().setFromPoints(pts);
+    group.add(new THREE.Line(sg, new THREE.LineBasicMaterial({color:0x999999, transparent:true, opacity:0.4})));
+  }
+  scene.add(group); dynamicObjects.push(group);
+}
+
+function addLabel(pos, text, color) {
+  const c = document.createElement('canvas');
+  c.width = 160; c.height = 48;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 80, 34);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({map:tex, transparent:true});
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.copy(pos);
+  sprite.scale.set(0.07, 0.022, 1);
+  scene.add(sprite); dynamicObjects.push(sprite);
+}
+
+function rebuildScene(jm) {
+  clearDynamic();
+  if (gizmoGroup) { scene.remove(gizmoGroup); gizmoGroup = null; }
+  const useJm = jm || {};
+  const getPos = id => useJm[id] || joints.find(j=>j.id===id).pos;
+  
+  const allPts = joints.map(j => toThree(getPos(j.id)));
+  sceneCenter.set(0,0,0);
+  allPts.forEach(p => sceneCenter.add(p));
+  sceneCenter.divideScalar(allPts.length);
+  
+  // Grid at ground level
+  const cpZ = (joints.find(j=>j.id==='WC').pos.z - consts.wheelRadius) * SCALE;
+  const grid = new THREE.GridHelper(3, 30, 0xd1d5db, 0xe5e7eb);
+  grid.position.y = cpZ;
+  scene.add(grid); dynamicObjects.push(grid);
+  
+  // Joints
+  joints.forEach(j => {
+    const p = getPos(j.id);
+    const p3 = toThree(p);
+    const g = new THREE.SphereGeometry(0.011, 16, 16);
+    const m = new THREE.MeshStandardMaterial({color: j.id===selectedJoint ? 0x111827 : j.color, roughness:0.3, metalness:0.6, emissive: j.id===selectedJoint ? 0x333333 : 0x000000});
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.copy(p3);
+    mesh.userData = {jointId: j.id, isJoint: true};
+    scene.add(mesh); dynamicObjects.push(mesh); jointMeshes.push(mesh);
+    addLabel(p3.clone().add(new THREE.Vector3(0,0.024,0)), j.short || j.id, j.color);
+  });
+  
+  // Links
+  const jmPos = id => getPos(id);
+  LINKS.forEach(link => {
+    const f = jmPos(link.from), t = jmPos(link.to);
+    if (!f || !t) return;
+    if (link.isSpring) addSpring(toThree(f), toThree(t), link.color);
+    else {
+      const mesh = createThickLine(toThree(f), toThree(t), link.color, link.thickness||0.004);
+      if (mesh) { scene.add(mesh); dynamicObjects.push(mesh); }
+    }
+  });
+  
+  // Wheel
+  addWheel(jmPos('WS'), jmPos('WC'));
+  
+  // Ground plane
+  const gp = new THREE.Mesh(
+    new THREE.PlaneGeometry(3,3),
+    new THREE.MeshStandardMaterial({color:0xf1f5f9, transparent:true, opacity:0.35, side:THREE.DoubleSide})
+  );
+  gp.rotation.x = -Math.PI/2; gp.position.set(0, cpZ+0.001, 0);
+  scene.add(gp); dynamicObjects.push(gp);
+  
+  // Gizmo for selected joint
+  if (selectedJoint) updateGizmo(getPos(selectedJoint));
+}
+
+function updateGizmo(pos) {
+  if (gizmoGroup) scene.remove(gizmoGroup);
+  gizmoGroup = new THREE.Group();
+  const p3 = toThree(pos);
+  
+  function arrow(dir, color, axisName) {
+    const len = 0.06, head = 0.015, r1 = 0.003, r2 = 0.008;
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r1,r1,len-head,8), new THREE.MeshStandardMaterial({color, transparent:true, opacity:0.85}));
+    shaft.position.y = (len-head)/2;
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+    g.add(shaft);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r2,head,12), new THREE.MeshStandardMaterial({color, transparent:true, opacity:0.9}));
+    cone.position.y = len - head/2;
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+    g.add(cone);
+    g.userData = {axis: axisName, isGizmo: true};
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.02,0.02), new THREE.MeshBasicMaterial({visible:false}));
+    hit.position.copy(dir.clone().multiplyScalar(len*0.6));
+    hit.userData = {axis: axisName, isGizmo: true};
+    g.add(hit);
+    return g;
+  }
+  
+  gizmoGroup.add(arrow(new THREE.Vector3(1,0,0), 0xff0000, 'x'));
+  gizmoGroup.add(arrow(new THREE.Vector3(0,1,0), 0x00ff00, 'z'));
+  gizmoGroup.add(arrow(new THREE.Vector3(0,0,-1), 0x0000ff, 'y'));
+  gizmoGroup.position.copy(p3);
+  scene.add(gizmoGroup);
+}
+
+// ============================================================
+// MOUSE INTERACTION
+// ============================================================
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+function setupInteraction() {
+  const dom = renderer.domElement;
+  dom.addEventListener('mousedown', onMouseDown);
+  dom.addEventListener('mousemove', onMouseMove);
+  window.addEventListener('mouseup', onMouseUp);
+}
+
+function onMouseDown(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  
+  if (selectedJoint && gizmoGroup) {
+    const hits = raycaster.intersectObjects(gizmoGroup.children, true);
+    for (let h of hits) {
+      const axis = h.object.userData.axis || h.object.parent.userData.axis;
+      if (axis) {
+        isDragging = true; dragAxis = axis;
+        const j = joints.find(j=>j.id===selectedJoint);
+        dragStartJointPos = {...j.pos};
+        dragStartThreePos = toThree(j.pos).clone();
+        controls.enabled = false;
+        return;
+      }
+    }
+  }
+  
+  const hits = raycaster.intersectObjects(jointMeshes);
+  if (hits.length > 0) {
+    selectJoint(hits[0].object.userData.jointId);
+  } else {
+    selectJoint(null);
+  }
+}
+
+function onMouseMove(e) {
+  if (!isDragging || !dragAxis || !selectedJoint) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir, dragStartThreePos);
+  const target = new THREE.Vector3();
+  raycaster.ray.intersectPlane(plane, target);
+  if (!target) return;
+  
+  let axisThree;
+  if (dragAxis === 'x') axisThree = new THREE.Vector3(1,0,0);
+  else if (dragAxis === 'z') axisThree = new THREE.Vector3(0,1,0);
+  else axisThree = new THREE.Vector3(0,0,-1);
+  
+  const deltaThree = new THREE.Vector3().subVectors(target, dragStartThreePos);
+  const proj = deltaThree.dot(axisThree);
+  
+  const j = joints.find(j=>j.id===selectedJoint);
+  if (dragAxis === 'x') j.pos.x = dragStartJointPos.x + proj / SCALE;
+  else if (dragAxis === 'z') j.pos.z = dragStartJointPos.z + proj / SCALE;
+  else if (dragAxis === 'y') j.pos.y = dragStartJointPos.y + proj / SCALE;
+  
+  updateJointInputs();
+  computeAll();
+  buildCharts();
+  onTravelSlider(document.getElementById('travelSlider').value);
+}
+
+function onMouseUp() {
+  isDragging = false; dragAxis = null;
+  controls.enabled = true;
+}
+
+function selectJoint(id) {
+  selectedJoint = id;
+  rebuildScene(currentJm);
+}
+
+// ============================================================
+// ANIMATION
+// ============================================================
+function toggleAnimation() {
+  const btn = document.getElementById('animBtn');
+  if (animState.running) {
+    animState.running = false;
+    btn.innerHTML = '▶ Старт';
+    btn.classList.remove('btn-outline');
+    btn.classList.add('btn-primary');
+  } else {
+    animState.running = true;
+    btn.innerHTML = '⏸ Пауза';
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-outline');
+    animFrame();
+  }
+}
+
+function stopAnimation() {
+  animState.running = false;
+  const btn = document.getElementById('animBtn');
+  if (btn) { btn.innerHTML = '▶ Старт'; btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
+  travelParams.currentPct = 50;
+  const slider = document.getElementById('travelSlider');
+  if (slider) slider.value = 50;
+  onTravelSlider(50);
+}
+
+function animFrame() {
+  if (!animState.running) return;
+  const speed = (parseFloat(document.getElementById('animSpeed')?.value || 4)) * 0.15;
+  let pct = travelParams.currentPct + speed * animState.dir;
+  if (pct >= 100) {
+    pct = 100;
+    if (document.getElementById('animLoop')?.checked) animState.dir = -1;
+    else { stopAnimation(); return; }
+  } else if (pct <= 0) {
+    pct = 0;
+    if (document.getElementById('animLoop')?.checked) animState.dir = 1;
+    else { stopAnimation(); return; }
+  }
+  travelParams.currentPct = pct;
+  const slider = document.getElementById('travelSlider');
+  if (slider) slider.value = pct;
+  onTravelSlider(pct);
+  requestAnimationFrame(animFrame);
+}
+
+// ============================================================
+// UI BUILDERS
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ['joints','travel'][i]===name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function buildJointsTab() {
+  const container = document.getElementById('tab-joints');
+  const groups = [
+    {key:'lower', label:'Нижний рычаг', color:'#ef4444'},
+    {key:'upper', label:'Верхний рычаг', color:'#3b82f6'},
+    {key:'track', label:'Рулевая тяга', color:'#22c55e'},
+    {key:'wheel', label:'Колесо', color:'#fbbf24'},
+    {key:'spring', label:'Пружина', color:'#a855f7'},
+  ];
+  let html = '<div style="padding:4px 8px;font-size:12px;color:#64748b;font-weight:500">Координаты шарниров, мм</div>';
+  groups.forEach(g => {
+    const gj = joints.filter(j=>j.group===g.key);
+    if (!gj.length) return;
+    html += `<div class="card" style="border-left:4px solid ${gj[0].color}">`;
+    html += `<div class="card-header"><span class="dot" style="background:${gj[0].color}"></span><h3>${g.label}</h3></div>`;
+    html += '<div class="card-body">';
+    gj.forEach(j => {
+      html += `<div class="joint-row">`;
+      html += `<label>${j.label} <span class="badge">${j.id}</span></label>`;
+      html += '<div class="inputs">';
+      ['x','y','z'].forEach(ax => {
+        html += `<div class="input-group"><span>${ax}</span><input id="inp-${j.id}-${ax}" type="number" step="10" value="${j.pos[ax].toFixed(1)}" onchange="updateJoint('${j.id}','${ax}',this.value)"/></div>`;
+      });
+      html += '</div></div>';
+    });
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+}
+
+function updateJoint(id, axis, val) {
+  const j = joints.find(j=>j.id===id);
+  if (j) { j.pos[axis] = parseFloat(val)||0; computeAll(); buildCharts(); onTravelSlider(document.getElementById('travelSlider').value); }
+}
+
+function updateJointInputs() {
+  joints.forEach(j => {
+    ['x','y','z'].forEach(ax => {
+      const el = document.getElementById(`inp-${j.id}-${ax}`);
+      if (el) el.value = j.pos[ax].toFixed(1);
+    });
+  });
+}
+
+function buildTravelTab() {
+  const container = document.getElementById('tab-travel');
+  container.innerHTML = `
+    <div style="padding:4px 8px;font-size:12px;color:#64748b;font-weight:500">Параметры хода подвески</div>
+    <div class="travel-row">
+      <label>Мин. угол нижнего рычага</label>
+      <input type="number" value="${travelParams.minAngle}" step="1" onchange="travelParams.minAngle=parseFloat(this.value)||-12;computeAll();buildCharts();"/> °
+      <div class="travel-hint">Отрицательный — подвеска сжата (jounce)</div>
+    </div>
+    <div class="travel-row">
+      <label>Макс. угол нижнего рычага</label>
+      <input type="number" value="${travelParams.maxAngle}" step="1" onchange="travelParams.maxAngle=parseFloat(this.value)||12;computeAll();buildCharts();"/> °
+      <div class="travel-hint">Положительный — подвеска разжата (rebound)</div>
+    </div>
+    <div class="travel-row">
+      <label>Текущее положение подвески</label>
+      <input type="range" min="0" max="100" value="${travelParams.currentPct}" id="travelSlider" oninput="onTravelSlider(this.value)"/>
+      <div class="travel-hint" id="travelValueHint">Номинал</div>
+    </div>
+    <div class="travel-row">
+      <div class="anim-controls">
+        <button class="btn btn-primary" id="animBtn" onclick="toggleAnimation()" style="flex:1;">▶ Старт</button>
+        <button class="btn btn-outline" onclick="stopAnimation()" style="flex:1;">⏹ Стоп</button>
+        <label><input type="checkbox" id="animLoop" checked style="cursor:pointer;"> Циклически</label>
+      </div>
+      <label>Скорость анимации</label>
+      <input type="range" min="1" max="10" value="4" id="animSpeed" style="margin-top:4px;"/>
+    </div>
+    <div class="travel-row">
+      <label>Радиус колеса</label>
+      <input type="number" value="${consts.wheelRadius||320}" step="10" onchange="consts.wheelRadius=parseFloat(this.value)||320;rebuildScene(currentJm);"/> мм
+    </div>
+  `;
+}
+
+function onTravelSlider(val) {
+  if (animState.running) {
+    // Если пользователь трогает ползунок вручную — останавливаем анимацию
+    animState.running = false;
+    const btn = document.getElementById('animBtn');
+    if (btn) { btn.innerHTML = '▶ Старт'; btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
+  }
+  travelParams.currentPct = parseFloat(val);
+  const t = travelParams.currentPct/100;
+  const idx = Math.round(t*(kinematicData.length-1));
+  const cp = kinematicData[Math.min(idx, kinematicData.length-1)];
+  const hint = document.getElementById('travelValueHint');
+  if (hint && cp) {
+    hint.textContent = `Ход: ${cp.travel.toFixed(1)} мм | Угол: ${(cp.theta*180/Math.PI).toFixed(1)}°`;
+  }
+  const theta = travelParams.minAngle*Math.PI/180 + t*(travelParams.maxAngle-travelParams.minAngle)*Math.PI/180;
+  const jm = computeKinematics(theta);
+  if (jm) { currentJm = jm; rebuildScene(jm); }
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+const CHART_DEFS = [
+  {key:'track', title:'Колея', color:'#3b82f6', unit:'мм'},
+  {key:'camber', title:'Развал', color:'#ef4444', unit:'°'},
+  {key:'caster', title:'Кастер', color:'#22c55e', unit:'°'},
+  {key:'toe', title:'Схождение', color:'#f59e0b', unit:'°'},
+  {key:'motionRatio', title:'Передаточное число', color:'#a855f7', unit:''},
+];
+
+function buildCharts() {
+  const container = document.getElementById('charts');
+  container.innerHTML = '';
+  CHART_DEFS.forEach(def => {
+    const box = document.createElement('div');
+    box.className = 'chart-box';
+    const canvas = document.createElement('canvas');
+    box.appendChild(canvas);
+    container.appendChild(box);
+    drawChart(canvas, def);
+  });
+}
+
+function drawChart(canvas, def) {
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  canvas.width = w * window.devicePixelRatio;
+  canvas.height = h * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  
+  const pad = {top:24, right:10, bottom:32, left:44};
+  const gw = w - pad.left - pad.right;
+  const gh = h - pad.top - pad.bottom;
+  
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0,0,w,h);
+  
+  if (!kinematicData.length) {
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign='center'; ctx.font='12px sans-serif';
+    ctx.fillText('Нет данных', w/2, h/2);
+    return;
+  }
+  
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+  kinematicData.forEach(p => {
+    minX=Math.min(minX,p.travel); maxX=Math.max(maxX,p.travel);
+    const v=p[def.key]; minY=Math.min(minY,v); maxY=Math.max(maxY,v);
+  });
+  if (minX===maxX) { maxX+=1; minX-=1; }
+  if (minY===maxY) { maxY+=0.1; minY-=0.1; }
+  const yPad = (maxY-minY)*0.08;
+  minY-=yPad; maxY+=yPad;
+  
+  const sx = gw/(maxX-minX);
+  const sy = gh/(maxY-minY);
+  
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  ctx.beginPath();
+  for (let i=0;i<=4;i++){
+    const x=pad.left+(i/4)*gw, y=pad.top+(i/4)*gh;
+    ctx.moveTo(x,pad.top); ctx.lineTo(x,pad.top+gh);
+    ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+gw,y);
+  }
+  ctx.stroke();
+  
+  if (minY<=0 && maxY>=0) {
+    const y0 = pad.top+gh-(0-minY)*sy;
+    ctx.strokeStyle='#cbd5e1'; ctx.setLineDash([4,4]); ctx.beginPath();
+    ctx.moveTo(pad.left,y0); ctx.lineTo(pad.left+gw,y0); ctx.stroke(); ctx.setLineDash([]);
+  }
+  
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left,pad.top); ctx.lineTo(pad.left,pad.top+gh);
+  ctx.lineTo(pad.left+gw,pad.top+gh);
+  ctx.stroke();
+  
+  ctx.strokeStyle=def.color; ctx.lineWidth=2; ctx.lineJoin='round';
+  ctx.beginPath();
+  kinematicData.forEach((p,i)=>{
+    const x=pad.left+(p.travel-minX)*sx;
+    const y=pad.top+gh-(p[def.key]-minY)*sy;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  
+  const t = travelParams.currentPct/100;
+  const idx = Math.round(t*(kinematicData.length-1));
+  const cp = kinematicData[Math.min(idx, kinematicData.length-1)];
+  if (cp) {
+    const cx=pad.left+(cp.travel-minX)*sx;
+    const cy=pad.top+gh-(cp[def.key]-minY)*sy;
+    ctx.fillStyle='#1e293b'; ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
+  }
+  
+  ctx.fillStyle='#334155'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(def.title + (def.unit ? `, ${def.unit}` : ''), w/2, 14);
+  
+  ctx.fillStyle='#64748b'; ctx.font='10px sans-serif'; ctx.textAlign='right';
+  ctx.fillText(maxY.toFixed(1), pad.left-4, pad.top+10);
+  ctx.fillText(minY.toFixed(1), pad.left-4, pad.top+gh);
+  ctx.textAlign='center';
+  ctx.fillText(minX.toFixed(0), pad.left, pad.top+gh+14);
+  ctx.fillText(maxX.toFixed(0), pad.left+gw, pad.top+gh+14);
+  ctx.fillStyle='#94a3b8'; ctx.font='10px sans-serif';
+  ctx.fillText('Ход колеса (мм)', pad.left+gw/2, pad.top+gh+26);
+}
+
+// ============================================================
+// VIEW BUTTONS
+// ============================================================
+function setView(view) {
+  const d = 2.0;
+  const c = sceneCenter.clone();
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  const btns = document.querySelectorAll('.view-btn');
+  if (view==='front') { camera.position.set(c.x+d, c.y, c.z); btns[0].classList.add('active'); }
+  else if (view==='side') { camera.position.set(c.x, c.y, c.z+d); btns[1].classList.add('active'); }
+  else if (view==='top') { camera.position.set(c.x, c.y+d, c.z+0.001); btns[2].classList.add('active'); }
+  else { camera.position.set(c.x+d*0.6, c.y+d*0.8, c.z+d*0.6); btns[3].classList.add('active'); }
+  camera.lookAt(c);
+  controls.target.copy(c);
+  controls.update();
+}
+
+function resetDefaults() {
+  stopAnimation();
+  joints = JOINT_DEFS.map(j => ({...j, pos:{...j.pos}}));
+  travelParams = {minAngle:-12, maxAngle:12, currentPct:50};
+  selectedJoint = null;
+  computeAll();
+  buildJointsTab();
+  buildTravelTab();
+  buildCharts();
+  onTravelSlider(50);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+computeAll();
+buildJointsTab();
+buildTravelTab();
+buildCharts();
+initScene();
+onTravelSlider(50);
+</script>
+</body>
+</html>

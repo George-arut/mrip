@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сдача домашних заданий · Методы расчёта и проектирования</title>
+  <meta name="description" content="Как сдать домашнее задание: загрузка работы, статусы проверки, балл и комментарий преподавателя.">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div data-nav></div>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Сдача домашних заданий</h2>
+        <p>
+          Работы принимаются через отдельную систему. Регистрация не нужна —
+          вы выбираете себя из списка группы и загружаете файл. Студенты не видят
+          файлы друг друга.
+        </p>
+      </div>
+
+      <div class="hw-steps">
+        <div class="hw-step">
+          <div class="step-n">Шаг 01</div>
+          <h3>Найдите себя в списке</h3>
+          <p>
+            Откройте страницу сдачи и выберите свою фамилию в списке группы.
+            Регистрация и пароли не требуются.
+          </p>
+        </div>
+        <div class="hw-step">
+          <div class="step-n">Шаг 02</div>
+          <h3>Загрузите файл</h3>
+          <p>
+            Нажмите «Загрузить файл» и выберите работу. Можно загружать несколько
+            попыток, пока задание не принято.
+          </p>
+        </div>
+        <div class="hw-step">
+          <div class="step-n">Шаг 03</div>
+          <h3>Проверьте статус</h3>
+          <p>
+            Статус обновится после проверки: «на проверке», «принято» с баллом
+            или «отклонено» с комментарием.
+          </p>
+        </div>
+      </div>
+
+      <div style="margin-top:24px">
+        <div style="font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink-3);margin-bottom:10px">Возможные статусы</div>
+        <div class="hw-status-row">
+          <span class="status-pill s-pending">На проверке</span>
+          <span class="status-pill s-accepted">Принято · балл 0–100</span>
+          <span class="status-pill s-rejected">Отклонено · комментарий</span>
+        </div>
+      </div>
+
+      <div class="hw-cta">
+        <h2>Перейти к сдаче</h2>
+        <p>Система сдачи заданий открывается в отдельном окне.</p>
+        <a class="btn btn-primary" data-hw href="#" target="_blank" rel="noopener">Открыть систему сдачи ДЗ →</a>
+      </div>
+
+    </div>
+  </section>
+
+  <div data-footer></div>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

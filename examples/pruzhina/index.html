@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расчёт пружины подвески (МРИП В10)</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f5f5f5; margin: 20px; display: flex; justify-content: center; }
+        .container { max-width: 1300px; width: 100%; background: white; box-shadow: 0 8px 20px rgba(0,0,0,0.1); border-radius: 24px; padding: 28px; }
+        h1 { font-size: 1.8rem; font-weight: 400; color: #1e2b3c; margin-top: 0; border-bottom: 2px solid #e0e7ef; padding-bottom: 16px; }
+        h2 { font-size: 1.3rem; font-weight: 500; color: #2c3e50; margin: 20 0 12 0; }
+        .flex-row { display: flex; flex-wrap: wrap; gap: 24px; }
+        .input-panel { flex: 1.2; min-width: 340px; background: #f8fafd; padding: 24px; border-radius: 20px; }
+        .results-panel { flex: 2; min-width: 500px; }
+        .param-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+        .input-item { display: flex; flex-direction: column; gap: 6px; }
+        .input-item label { font-weight: 600; font-size: 0.85rem; color: #2c3e50; letter-spacing: 0.3px; text-transform: uppercase; }
+        .input-item input { padding: 12px 14px; border: 1.5px solid #d9e2ec; border-radius: 14px; font-size: 1rem; transition: 0.15s; background: white; }
+        .input-item input:focus { border-color: #3a7ca5; outline: none; box-shadow: 0 0 0 3px rgba(58,124,165,0.2); }
+        .btn-calc { background: #1e3b5c; color: white; border: none; padding: 16px 28px; font-size: 1.2rem; border-radius: 40px; font-weight: 600; width: 100%; cursor: pointer; transition: 0.15s; margin-top: 12px; letter-spacing: 0.5px; }
+        .btn-calc:hover { background: #143049; transform: scale(1.01); }
+        .result-table { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 24px; border: 1px solid #eef2f6; }
+        .result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; }
+        .result-item { display: flex; justify-content: space-between; border-bottom: 1px dashed #ccdbe9; padding: 8px 0; }
+        .result-item .label { color: #2c3e50; font-weight: 500; }
+        .result-item .value { font-weight: 700; color: #0a1c2c; background: #ecf3fa; padding: 2px 12px; border-radius: 40px; }
+        .warning { color: #b34a4a; background: #ffe6e6; border-radius: 30px; padding: 4px 14px; font-size: 0.9rem; }
+        .canvas-row { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+        .canvas-box { background: #fcfcfc; border-radius: 18px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); border: 1px solid #e3eaf1; flex: 1; min-width: 320px; }
+        .canvas-box h3 { margin-top: 0; margin-bottom: 16px; font-weight: 500; color: #1f3a4e; }
+        canvas { display: block; width: 100%; height: auto; background: #ffffff; border-radius: 16px; border: 1px solid #cbd7e4; }
+        .footnote { font-size: 0.85rem; color: #5e7a93; margin-top: 12px; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🏎️ Расчёт цилиндрической пружины подвески (Методика В10)</h1>
+    <div class="flex-row">
+        <!-- Панель ввода -->
+        <div class="input-panel">
+            <h2>📥 Исходные данные</h2>
+            <div class="param-group">
+                <div class="input-item">
+                    <label>Pп_ст (нагрузка на колесо стат.), кН</label>
+                    <input type="number" id="Pp_st" step="0.1" value="24.517">
+                </div>
+                <div class="input-item">
+                    <label>hполн (полный ход подвески), мм</label>
+                    <input type="number" id="h_full" step="1" value="300">
+                </div>
+                <div class="input-item">
+                    <label>hст (статический ход), мм</label>
+                    <input type="number" id="h_st" step="1" value="120">
+                </div>
+                <div class="input-item">
+                    <label>ip_ст (перед. сила стат.)</label>
+                    <input type="number" id="ip_st" step="0.01" value="1.4">
+                </div>
+                <div class="input-item">
+                    <label>ih_ст (перед. перемещ. стат.)</label>
+                    <input type="number" id="ih_st" step="0.01" value="1.4">
+                </div>
+                <div class="input-item">
+                    <label>ip_сж (перед. сила сжатие)</label>
+                    <input type="number" id="ip_comp" step="0.01" value="1.35">
+                </div>
+                <div class="input-item">
+                    <label>ih_сж (перед. перемещ. сжатие)</label>
+                    <input type="number" id="ih_comp" step="0.01" value="1.35">
+                </div>
+                <div class="input-item">
+                    <label>Индекс пружины C (7…12)</label>
+                    <input type="number" id="C" step="1" min="7" max="12" value="10">
+                </div>
+            </div>
+            <button class="btn-calc" id="calcBtn">🔧 Рассчитать пружину</button>
+            <div class="footnote" style="margin-top:20px">* λ (ход пружины) = hполн / ih_ст (согласно заданию)</div>
+        </div>
+
+        <!-- Панель результатов -->
+        <div class="results-panel">
+            <div class="result-table" id="resultTable">
+                <h2>📐 Параметры пружины</h2>
+                <div class="result-grid" id="resultGrid">
+                    <!-- заполняется скриптом -->
+                </div>
+            </div>
+
+            <!-- График и рисунок -->
+            <div class="canvas-row">
+                <div class="canvas-box">
+                    <h3>📈 Упругая характеристика подвески</h3>
+                    <canvas id="graphCanvas" width="500" height="260"></canvas>
+                </div>
+                <div class="canvas-box">
+                    <h3>🔄 Эскиз пружины (схематично)</h3>
+                    <canvas id="springCanvas" width="360" height="240"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Константы
+        const TAU_DOP = 950;          // МПа (допустимые касательные напряжения)
+        const G = 80000;               // МПа (модуль сдвига)
+        const K0 = 1.15;               // коэфф. запаса зазора
+        const g_mm = 9810;              // мм/с² для расчёта частоты
+
+        // Элементы
+        const btn = document.getElementById('calcBtn');
+        const resultGrid = document.getElementById('resultGrid');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const springCanvas = document.getElementById('springCanvas');
+
+        // Поля ввода
+        const inpPp = document.getElementById('Pp_st');
+        const inpHfull = document.getElementById('h_full');
+        const inpHst = document.getElementById('h_st');
+        const inpIpSt = document.getElementById('ip_st');
+        const inpIhSt = document.getElementById('ih_st');
+        const inpIpComp = document.getElementById('ip_comp');
+        const inpIhComp = document.getElementById('ih_comp');
+        const inpC = document.getElementById('C');
+
+        function roundToQuarter(x) {
+            return Math.ceil(x * 4) / 4;
+        }
+
+        function calculate() {
+            // Считываем значения
+            let Pp_st_kN = parseFloat(inpPp.value) || 0;
+            let h_full = parseFloat(inpHfull.value) || 0;
+            let h_st = parseFloat(inpHst.value) || 0;
+            let ip_st = parseFloat(inpIpSt.value) || 0;
+            let ih_st = parseFloat(inpIhSt.value) || 0;
+            let ip_comp = parseFloat(inpIpComp.value) || 0;
+            let ih_comp = parseFloat(inpIhComp.value) || 0;
+            let C = parseFloat(inpC.value) || 10;
+
+            if (Pp_st_kN <= 0 || h_full <= 0 || h_st <= 0 || ip_st <= 0 || ih_st <= 0 || ip_comp <= 0 || ih_comp <= 0 || C < 7 || C > 12) {
+                alert('Проверьте исходные данные. Все значения должны быть положительными, индекс C от 7 до 12.');
+                return;
+            }
+
+            // Переводим нагрузку в Ньютоны
+            let Pp_st_N = Pp_st_kN * 1000;
+
+            // 1. Нагрузка на пружину в статике (без учёта неподрессоренных масс — упрощённо)
+            let Pue_st = ip_st * Pp_st_N;               // Н
+
+            // 2. Нагрузка на пружину при полном сжатии (формула 1.6)
+            let Pue_comp = Pue_st * (h_full / h_st) * (ip_st / ip_comp);   // Н
+
+            // 3. Требуемый ход пружины λ (кинемат) — по заданию: hполн / ih_ст
+            let lambda_kin = h_full / ih_st;            // мм
+
+            // 4. Вспомогательный коэффициент k
+            let k = (4 * C + 2) / (4 * C - 3);
+
+            // 5. Предварительный диаметр прутка (формула 1.7) 
+            //   Pue_comp в Н, τдоп в МПа = Н/мм² → всё в мм, Н
+            let d_raw = 1.6 * Math.sqrt((k * Pue_comp * C) / TAU_DOP);   // мм
+            let d = Math.ceil(d_raw);                     // округление вверх до целого мм
+
+            // 6. Средний диаметр пружины
+            let D = d * C;                                 // мм
+
+            // 7. Фактические касательные напряжения (формула 1.9)
+            let tau = (8 * k * Pue_comp * C) / (Math.PI * d * d);        // МПа
+            let tau_ok = tau <= TAU_DOP ? '✅' : '⚠️ превышение';
+
+            // 8. Число рабочих витков (формула 1.11)
+            let n_raw = (lambda_kin * G * d) / (8 * Pue_comp * Math.pow(C, 3));
+            let n_rab = roundToQuarter(n_raw);            // округление вверх с шагом 0.25
+
+            // 9. Уточнённый ход пружины (формула 1.12)
+            let lambda = (8 * Pue_comp * Math.pow(C, 3) * n_rab) / (G * d);   // мм
+
+            // 10. Погрешность хода
+            let lambda_error = ((lambda_kin - lambda) / lambda_kin * 100).toFixed(2);
+
+            // 11. Шаг пружины в ненагруженном состоянии (1.13)
+            let h_step_raw = d + (K0 * lambda) / n_rab;    // мм
+            let h_step = Math.ceil(h_step_raw);            // округлим вверх до мм (как в примере)
+
+            // 12. Длина при соприкосновении витков (для сошлифованных крайних витков)
+            let H0 = d * (n_rab + 1);                       // мм
+
+            // 13. Длина пружины в ненагруженном состоянии
+            let H_free = H0 + n_rab * (h_step - d);         // мм
+
+            // 14. Жёсткость пружины (Н/мм)
+            let C_spring = Pue_comp / lambda;                // Н/мм
+
+            // 15. Проверка статического хода
+            let h_spring_stat_check = Pue_st / C_spring;     // мм
+            let h_wheel_stat_check = ih_st * h_spring_stat_check;  // мм
+            let h_stat_error = ((h_st - h_wheel_stat_check) / h_st * 100).toFixed(2);
+
+            // 16. Уточнённая статическая сила на колесе (через жёсткость и статический ход)
+            let Pp_st_real = (C_spring * h_st) / (ih_st * ip_st);   // Н
+            let Pp_st_real_kN = Pp_st_real / 1000;
+            let Pp_st_error = ((Pp_st_kN - Pp_st_real_kN) / Pp_st_kN * 100).toFixed(2);
+
+            // 17. Уточнённая максимальная сила на колесе (по фактическому ходу λ_kin, если использовать жёсткость)
+            let Pue_comp_real = lambda_kin * C_spring;        // Н (сила на пружине при полном ходе)
+            let Pp_comp_real = Pue_comp_real / ip_comp;       // Н
+            let Pp_comp_real_kN = Pp_comp_real / 1000;
+
+            // 18. Собственная частота подвески (1.16): f = (1/(2π)) * sqrt(g / h_st) , g=9810 мм/с², h_st мм -> Гц
+            let f = (1 / (2 * Math.PI)) * Math.sqrt(g_mm / h_st);   // Гц
+
+            // Формируем вывод
+            let results = [
+                { label: 'Диаметр прутка d, мм', value: d },
+                { label: 'Средний диаметр D, мм', value: D },
+                { label: 'Напряжение τ, МПа', value: tau.toFixed(2) + ' ' + tau_ok },
+                { label: 'Число рабочих витков n', value: n_rab.toFixed(2) },
+                { label: 'Ход пружины λ (расч.), мм', value: lambda.toFixed(2) },
+                { label: 'Погрешность λ, %', value: lambda_error + '%' },
+                { label: 'Шаг пружины h, мм', value: h_step },
+                { label: 'Длина своб. H_free, мм', value: H_free.toFixed(1) },
+                { label: 'Жёсткость C_пруж, Н/мм', value: C_spring.toFixed(1) },
+                { label: 'Частота f, Гц', value: f.toFixed(3) },
+                { label: 'Pп_стат (уточн), кН', value: Pp_st_real_kN.toFixed(3) + ' (' + Pp_st_error + '%)' },
+                { label: 'Pп_сжат (уточн), кН', value: Pp_comp_real_kN.toFixed(3) }
+            ];
+
+            let html = '';
+            results.forEach(r => {
+                html += `<div class="result-item"><span class="label">${r.label}</span><span class="value">${r.value}</span></div>`;
+            });
+            resultGrid.innerHTML = html;
+
+            // ----- Отрисовка графика -----
+            drawGraph(h_full, h_st, Pp_st_real_kN, Pp_comp_real_kN);
+
+            // ----- Отрисовка пружины -----
+            drawSpring(d, D, H_free, n_rab, h_step);
+        }
+
+        function drawGraph(hFull, hStat, PpStat, PpComp) {
+            const ctx = graphCanvas.getContext('2d');
+            const w = graphCanvas.width, h = graphCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+            if (hFull <= 0 || PpComp <= 0) return;
+
+            // поля
+            const padL = 55, padR = 25, padT = 15, padB = 35;
+            const graphW = w - padL - padR;
+            const graphH = h - padT - padB;
+
+            // макс сила для масштаба Y
+            let maxForce = Math.max(PpStat, PpComp) * 1.1;
+            if (maxForce < 1) maxForce = 10;
+
+            // оси
+            ctx.beginPath();
+            ctx.strokeStyle = '#aaa';
+            ctx.lineWidth = 1;
+            // Y
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, h - padB);
+            // X
+            ctx.moveTo(padL, h - padB);
+            ctx.lineTo(w - padR, h - padB);
+            ctx.stroke();
+
+            // подписи осей
+            ctx.font = '10px "Segoe UI"';
+            ctx.fillStyle = '#1e3b5c';
+            ctx.fillText('P, кН', 10, 25);
+            ctx.fillText('h, мм', w - 45, h - 8);
+
+            // деления и сетка
+            ctx.fillStyle = '#2c3e50';
+            for (let i = 0; i <= 5; i++) {
+                let xVal = (i * hFull / 5);
+                let x = padL + (xVal / hFull) * graphW;
+                ctx.fillText(xVal.toFixed(0), x-12, h - padB + 18);
+                ctx.beginPath();
+                ctx.strokeStyle = '#e0e7ef';
+                ctx.lineWidth = 0.5;
+                ctx.moveTo(x, padT);
+                ctx.lineTo(x, h - padB);
+                ctx.stroke();
+            }
+            for (let i = 0; i <= 5; i++) {
+                let yVal = (i * maxForce / 5);
+                let y = h - padB - (yVal / maxForce) * graphH;
+                ctx.fillText(yVal.toFixed(1), padL-38, y+4);
+                ctx.beginPath();
+                ctx.strokeStyle = '#e0e7ef';
+                ctx.moveTo(padL, y);
+                ctx.lineTo(w - padR, y);
+                ctx.stroke();
+            }
+
+            // точки: (0,0), (hStat, PpStat), (hFull, PpComp)
+            let points = [
+                { x: 0, y: 0 },
+                { x: hStat, y: PpStat },
+                { x: hFull, y: PpComp }
+            ];
+            // преобразование координат
+            function toCanvasX(xVal) { return padL + (xVal / hFull) * graphW; }
+            function toCanvasY(yVal) { return h - padB - (yVal / maxForce) * graphH; }
+
+            // рисуем линию (линейная интерполяция между точками)
+            ctx.beginPath();
+            ctx.strokeStyle = '#d43f1a';
+            ctx.lineWidth = 2.8;
+            ctx.moveTo(toCanvasX(0), toCanvasY(0));
+            ctx.lineTo(toCanvasX(hStat), toCanvasY(PpStat));
+            ctx.lineTo(toCanvasX(hFull), toCanvasY(PpComp));
+            ctx.stroke();
+
+            // выделяем точки
+            ctx.fillStyle = '#1e3b5c';
+            points.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(toCanvasX(p.x), toCanvasY(p.y), 5, 0, 2*Math.PI);
+                ctx.fillStyle = '#1e3b5c';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // легенда
+            ctx.font = 'bold 10px "Segoe UI"';
+            ctx.fillStyle = '#1e3b5c';
+            ctx.fillText('● статика', toCanvasX(hStat)+5, toCanvasY(PpStat)-8);
+            ctx.fillText('● полное сжатие', toCanvasX(hFull)+5, toCanvasY(PpComp)-8);
+        }
+
+        function drawSpring(d, D, Hfree, n, step) {
+            const ctx = springCanvas.getContext('2d');
+            const w = springCanvas.width, h = springCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            if (Hfree <= 0 || D <= 0) return;
+
+            // масштаб, чтобы пружина помещалась с отступами 30px
+            const maxDim = Math.max(D, Hfree);
+            const scale = Math.min((w - 60) / maxDim, (h - 60) / maxDim, 3.0); // ограничим увеличение
+
+            // центр холста для рисования (сместим, чтобы пружина была по центру)
+            const centerX = w / 2;
+            const topY = (h - Hfree * scale) / 2;  // верх пружины
+
+            const leftX = centerX - (D * scale) / 2;
+            const rightX = centerX + (D * scale) / 2;
+            const bottomY = topY + Hfree * scale;
+
+            // Рисуем контур (пунктиром) - габариты
+            ctx.strokeStyle = '#a0b8cc';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.strokeRect(leftX, topY, D * scale, Hfree * scale);
+            ctx.setLineDash([]);
+
+            // Рисуем пружину в виде ломаной между левой и правой границами
+            // Количество сегментов = 2 * n (для чётного числа переходов)
+            if (n <= 0) return;
+
+            // Первая точка: левая сторона на уровне topY + d/2*scale (половина прутка сверху)
+            let yStart = topY + (d/2) * scale;
+            let yEnd = bottomY - (d/2) * scale;
+
+            // Шаг витка в пикселях (расстояние от середины витка до середины следующего)
+            let stepPx = step * scale;
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = Math.max(1.5, d * scale * 0.4); // имитация толщины проволоки
+
+            let x = leftX;
+            let y = yStart;
+            ctx.moveTo(x, y);
+
+            let i = 0;
+            while (y < yEnd - 0.1) {
+                // переход на правую сторону
+                y = Math.min(y + stepPx/2, yEnd);
+                x = (i % 2 === 0) ? rightX : leftX;
+                ctx.lineTo(x, y);
+                // переход на противоположную сторону
+                y = Math.min(y + stepPx/2, yEnd);
+                x = (i % 2 === 0) ? leftX : rightX;
+                ctx.lineTo(x, y);
+                i++;
+                if (i > n*3) break; // защита
+            }
+
+            ctx.stroke();
+
+            // Подписи размеров (схематично)
+            ctx.font = 'bold 9px "Segoe UI"';
+            ctx.fillStyle = '#0d2b40';
+            ctx.fillText(`H = ${Hfree.toFixed(0)} мм`, centerX - 30, topY - 6);
+            ctx.fillText(`D = ${D.toFixed(0)} мм`, rightX + 8, topY + 40);
+            ctx.fillText(`d = ${d} мм`, leftX - 30, topY + 70);
+            ctx.fillText(`n = ${n.toFixed(2)}`, centerX - 20, bottomY + 18);
+        }
+
+        btn.addEventListener('click', calculate);
+        window.addEventListener('load', calculate);
+    })();
+</script>
+</body>
+</html>

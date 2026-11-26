@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расчёт двухрычажной подвески</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #ffffff; color: #1e293b; overflow: hidden; height: 100vh; }
+.app { display: flex; height: 100vh; }
+
+/* Left panel */
+.panel { width: 420px; min-width: 380px; background: #f8fafc; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; }
+.panel-header { padding: 16px; background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.03)); border-bottom: 1px solid #e2e8f0; }
+.panel-header h1 { font-size: 18px; font-weight: 700; color: #0f172a; }
+.panel-header p { font-size: 13px; color: #64748b; margin-top: 4px; }
+.btn-row { padding: 12px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; }
+.btn { padding: 6px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+.btn-primary { background: #3b82f6; color: white; border-color: #3b82f6; }
+.btn-primary:hover { background: #2563eb; }
+.btn-outline { background: transparent; color: #64748b; border-color: #cbd5e1; }
+.btn-outline:hover { background: #f1f5f9; color: #334155; }
+
+/* Tabs */
+.tabs-header { display: flex; gap: 2px; padding: 8px 12px; background: #f8fafc; }
+.tab-btn { flex: 1; padding: 6px 12px; font-size: 12px; border-radius: 4px; cursor: pointer; background: transparent; color: #64748b; border: none; transition: all 0.15s; font-weight: 500; }
+.tab-btn.active { background: #3b82f6; color: white; }
+.tab-btn:hover:not(.active) { background: #e2e8f0; color: #334155; }
+.tab-content { flex: 1; overflow-y: auto; display: none; }
+.tab-content.active { display: block; }
+.tab-content::-webkit-scrollbar { width: 6px; }
+.tab-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+/* Cards */
+.card { margin: 8px; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; background: #ffffff; }
+.card-header { padding: 8px 12px; display: flex; align-items: center; gap: 8px; background: #f8fafc; }
+.card-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+.card-header h3 { font-size: 13px; font-weight: 600; color: #334155; }
+.card-body { padding: 8px 12px 12px; }
+.joint-row { margin-bottom: 10px; }
+.joint-row label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #64748b; margin-bottom: 4px; }
+.joint-row label .badge { font-size: 9px; padding: 1px 6px; border-radius: 3px; background: #e2e8f0; color: #475569; font-weight: 600; }
+.joint-row .inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.joint-row .input-group { display: flex; flex-direction: column; gap: 2px; }
+.joint-row .input-group span { font-size: 9px; color: #94a3b8; text-transform: uppercase; }
+.joint-row input { width: 100%; padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 12px; font-family: 'Consolas', monospace; }
+.joint-row input:focus { outline: none; border-color: #3b82f6; }
+
+/* Force inputs */
+.force-card { margin: 8px; border-radius: 8px; border: 1px solid #e2e8f0; border-left: 4px solid; overflow: hidden; background: #ffffff; }
+.force-card .card-header { padding: 8px 12px; background: #f8fafc; }
+.force-card .card-body { padding: 8px 12px 12px; }
+.force-row { margin-bottom: 12px; }
+.force-row:last-child { margin-bottom: 0; }
+.force-row label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; margin-bottom: 4px; color: #334155; }
+.force-row label span:last-child { color: #94a3b8; }
+.force-row input { width: 100%; padding: 6px 10px; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 13px; }
+.force-row input:focus { outline: none; border-color: #3b82f6; }
+.force-row .hint { font-size: 10px; color: #94a3b8; margin-top: 3px; }
+
+/* Info card */
+.info-card { margin: 8px; border-radius: 8px; background: #f1f5f9; padding: 12px; }
+.info-card p { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+.info-card p.title { color: #334155; font-weight: 600; margin-top: 6px; }
+
+/* Results */
+.status-bar { margin: 8px; padding: 10px; border-radius: 6px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+.status-ok { background: #f0fdf4; color: #16a34a; }
+.status-err { background: #fef2f2; color: #dc2626; }
+.result-card { margin: 8px; border-radius: 8px; border: 1px solid #e2e8f0; border-left: 4px solid #a855f7; overflow: hidden; background: #ffffff; }
+.result-card .card-header { padding: 8px 12px; background: #f8fafc; }
+.result-card .card-body { padding: 8px 12px 12px; }
+.result-frc { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 8px; text-align: center; }
+.result-frc div { font-size: 11px; }
+.result-frc .lbl { color: #94a3b8; }
+.result-frc .val { color: #1e293b; font-family: monospace; font-weight: 600; }
+.result-total { display: flex; justify-content: space-between; align-items: center; font-size: 12px; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+.result-joint { margin: 8px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; background: #ffffff; }
+.result-joint .rj-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.result-joint .rj-header span { font-size: 12px; font-weight: 500; color: #334155; }
+.result-joint .rj-header .badge { font-size: 9px; padding: 1px 6px; border-radius: 3px; background: #e2e8f0; color: #475569; }
+.result-joint .rj-forces { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; text-align: center; margin-bottom: 4px; }
+.result-joint .rj-forces div { font-size: 11px; }
+.result-joint .rj-forces .lbl { color: #94a3b8; }
+.result-joint .rj-forces .val { font-family: monospace; font-weight: 600; color: #1e293b; }
+.result-joint .rj-mag { text-align: right; font-size: 11px; color: #64748b; }
+.result-joint .rj-mag b { color: #1e293b; }
+
+.link-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; color: #334155; }
+.link-row:last-child { border-bottom: none; }
+.link-row .ll { display: flex; align-items: center; gap: 6px; }
+.link-row .ll .dot { width: 8px; height: 8px; border-radius: 50%; }
+.link-row .lr { display: flex; align-items: center; gap: 12px; }
+.link-row .lr .type { color: #94a3b8; font-size: 11px; }
+.link-row .lr .val { font-family: monospace; font-weight: 600; width: 90px; text-align: right; }
+
+/* 3D Viewer */
+.viewer { flex: 1; position: relative; background: #ffffff; }
+.viewer canvas { width: 100% !important; height: 100% !important; }
+.overlay-info { position: absolute; top: 12px; left: 12px; background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #64748b; border: 1px solid #e2e8f0; }
+.legend { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); border-radius: 6px; padding: 10px 14px; font-size: 11px; border: 1px solid #e2e8f0; color: #334155; }
+.legend .legend-title { font-weight: 600; margin-bottom: 4px; }
+.legend .legend-item { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.legend .legend-item .line { width: 14px; height: 3px; border-radius: 1px; }
+
+/* View buttons */
+.view-buttons { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
+.view-btn { padding: 5px 10px; font-size: 11px; font-weight: 600; border-radius: 4px; cursor: pointer; background: rgba(255,255,255,0.9); border: 1px solid #e2e8f0; color: #334155; transition: all 0.15s; backdrop-filter: blur(4px); }
+.view-btn:hover { background: #3b82f6; color: white; border-color: #3b82f6; }
+.view-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left Panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <h1>Двухрычажная подвеска</h1>
+      <p>Расчёт реакций в шарнирах</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="calculate()">&#9654; Рассчитать</button>
+      <button class="btn btn-outline" onclick="resetDefaults()">&#8634; Сброс</button>
+      <button class="btn btn-outline" onclick="exportResults()">&#11015; Экспорт</button>
+    </div>
+    <div class="tabs-header">
+      <button class="tab-btn active" onclick="switchTab('joints')">Шарниры</button>
+      <button class="tab-btn" onclick="switchTab('forces')">Силы</button>
+      <button class="tab-btn" onclick="switchTab('results')">Результаты</button>
+    </div>
+    <div id="tab-joints" class="tab-content active"></div>
+    <div id="tab-forces" class="tab-content"></div>
+    <div id="tab-results" class="tab-content"></div>
+    <div id="status-bar" style="display:none"></div>
+  </div>
+
+  <!-- 3D Viewer -->
+  <div class="viewer" id="viewer">
+    <div class="overlay-info">Вращение: ЛКМ | Масштаб: колёсико | Панорама: ПКМ</div>
+    <div class="view-buttons">
+      <button class="view-btn" onclick="setView('front')">Спереди</button>
+      <button class="view-btn" onclick="setView('side')">Сбоку</button>
+      <button class="view-btn" onclick="setView('top')">Сверху</button>
+      <button class="view-btn active" onclick="setView('iso')">3D</button>
+    </div>
+    <div class="legend">
+      <div class="legend-title">Обозначения:</div>
+      <div class="legend-item"><span class="line" style="background:#ef4444"></span>Нижний рычаг</div>
+      <div class="legend-item"><span class="line" style="background:#3b82f6"></span>Верхний рычаг</div>
+      <div class="legend-item"><span class="line" style="background:#22c55e"></span>Рулевая тяга</div>
+      <div class="legend-item"><span class="line" style="background:#fbbf24"></span>Ось колеса</div>
+      <div class="legend-item"><span class="line" style="background:#a855f7"></span>Пружина</div>
+      <div class="legend-item"><span class="line" style="background:#f97316"></span>Fx (WC)</div>
+      <div class="legend-item"><span class="line" style="background:#ef4444"></span>Fy, Fz (CP)</div>
+      <div class="legend-item" id="legend-reactions" style="display:none"><span class="line" style="background:#fb923c"></span>Реакции</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ============================================================
+// DATA & STATE
+// ============================================================
+const SCALE = 0.001;
+const JOINT_DEFS = [
+  { id:'LWFI', label:'Нижний рычаг передн. внутр.', short:'LWFI', pos:{x:200,y:200,z:100}, color:'#ef4444', group:'lower' },
+  { id:'LWRI', label:'Нижний рычаг задн. внутр.', short:'LWRI', pos:{x:-200,y:200,z:100}, color:'#f97316', group:'lower' },
+  { id:'LWO',  label:'Нижний рычаг наружный', short:'LWO', pos:{x:0,y:650,z:130}, color:'#dc2626', group:'lower' },
+  { id:'UWFI', label:'Верхний рычаг передн. внутр.', short:'UWFI', pos:{x:160,y:220,z:380}, color:'#3b82f6', group:'upper' },
+  { id:'UWRI', label:'Верхний рычаг задн. внутр.', short:'UWRI', pos:{x:-140,y:220,z:380}, color:'#6366f1', group:'upper' },
+  { id:'UWO',  label:'Верхний рычаг наружный', short:'UWO', pos:{x:0,y:630,z:360}, color:'#2563eb', group:'upper' },
+  { id:'OTR',  label:'Наружный шарнир рул. тяги', short:'OTR', pos:{x:60,y:640,z:220}, color:'#22c55e', group:'track' },
+  { id:'ITR',  label:'Внутренний шарнир рул. тяги', short:'ITR', pos:{x:250,y:240,z:220}, color:'#16a34a', group:'track' },
+  { id:'WS',   label:'Ось колеса (шпиндель)', short:'WS', pos:{x:0,y:660,z:240}, color:'#fbbf24', group:'wheel' },
+  { id:'WC',   label:'Центр колеса', short:'WC', pos:{x:0,y:740,z:240}, color:'#f59e0b', group:'wheel' },
+  { id:'SPL',  label:'Пружина (нижняя точка)', short:'SPL', pos:{x:0,y:450,z:190}, color:'#a855f7', group:'spring' },
+  { id:'SPU',  label:'Пружина (верхняя точка)', short:'SPU', pos:{x:0,y:420,z:500}, color:'#7c3aed', group:'spring' },
+];
+
+const LINKS = [
+  { from:'LWFI', to:'LWO', color:'#ef4444', thickness:0.006 },
+  { from:'LWRI', to:'LWO', color:'#f97316', thickness:0.006 },
+  { from:'LWFI', to:'LWRI', color:'#dc2626', thickness:0.005 },
+  { from:'UWFI', to:'UWO', color:'#3b82f6', thickness:0.006 },
+  { from:'UWRI', to:'UWO', color:'#6366f1', thickness:0.006 },
+  { from:'UWFI', to:'UWRI', color:'#2563eb', thickness:0.005 },
+  { from:'ITR',  to:'OTR', color:'#22c55e', thickness:0.004 },
+  { from:'LWO',  to:'UWO', color:'#737373', thickness:0.003 },
+  { from:'OTR',  to:'UWO', color:'#525252', thickness:0.003 },
+  { from:'OTR',  to:'LWO', color:'#525252', thickness:0.003 },
+  { from:'WS',   to:'WC',  color:'#fbbf24', thickness:0.004 },
+  { from:'WS',   to:'UWO', color:'#737373', thickness:0.003 },
+  { from:'WS',   to:'LWO', color:'#737373', thickness:0.003 },
+  { from:'SPL',  to:'SPU', color:'#a855f7', isSpring:true },
+];
+
+let joints = JOINT_DEFS.map(j => ({...j, pos:{...j.pos}}));
+let tireForces = { Fx: 0, Fy: 3000, Fz: -4000 };
+let brakingMoment = 1000;
+let wheelRadius = 320;
+let results = null;
+let showReactions = false;
+
+// ============================================================
+// VEC3 MATH
+// ============================================================
+const V = {
+  add: (a,b) => ({x:a.x+b.x, y:a.y+b.y, z:a.z+b.z}),
+  sub: (a,b) => ({x:a.x-b.x, y:a.y-b.y, z:a.z-b.z}),
+  scale: (a,s) => ({x:a.x*s, y:a.y*s, z:a.z*s}),
+  dot: (a,b) => a.x*b.x + a.y*b.y + a.z*b.z,
+  cross: (a,b) => ({x:a.y*b.z-a.z*b.y, y:a.z*b.x-a.x*b.z, z:a.x*b.y-a.y*b.x}),
+  mag: (a) => Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),
+  norm: (a) => { const m=V.mag(a); return m<1e-12?{x:0,y:0,z:0}:{x:a.x/m,y:a.y/m,z:a.z/m}; },
+  zero: () => ({x:0,y:0,z:0}),
+};
+
+// ============================================================
+// PHYSICS SOLVER
+// ============================================================
+function solveLinearSystem(A, b) {
+  const n = A.length;
+  const aug = A.map((row,i) => [...row, b[i]]);
+  for (let col=0; col<n; col++) {
+    let maxVal=Math.abs(aug[col][col]), maxRow=col;
+    for (let row=col+1; row<n; row++) { if (Math.abs(aug[row][col])>maxVal) { maxVal=Math.abs(aug[row][col]); maxRow=row; } }
+    if (maxVal<1e-12) return null;
+    [aug[col], aug[maxRow]] = [aug[maxRow], aug[col]];
+    for (let row=col+1; row<n; row++) {
+      const f = aug[row][col]/aug[col][col];
+      for (let j=col; j<=n; j++) aug[row][j] -= f*aug[col][j];
+    }
+  }
+  const x = Array(n).fill(0);
+  for (let i=n-1; i>=0; i--) {
+    x[i] = aug[i][n];
+    for (let j=i+1; j<n; j++) x[i] -= aug[i][j]*x[j];
+    x[i] /= aug[i][i];
+  }
+  return x;
+}
+
+function wishboneBasis(i1, i2, outer) {
+  const e1 = V.norm(V.sub(outer, i1));
+  const v2 = V.sub(outer, i2);
+  const proj = V.scale(e1, V.dot(v2, e1));
+  const e2o = V.sub(v2, proj);
+  if (V.mag(e2o)<1e-6) return null;
+  return { e1, e2: V.norm(e2o) };
+}
+
+/**
+ * Solve for wishbone inner joint reactions using moment equilibrium.
+ * For a rigid A-arm with ball joints at inner1 and inner2:
+ *   R_inner1 + R_inner2 = F_rhs   (force balance)
+ *   (inner2-inner1) x R_inner2 = M_rhs   (moment about inner1)
+ *
+ * The moment equation determines the component of R_inner2 perpendicular
+ * to the axis. The axial component is split equally between the two joints.
+ */
+function solveWishboneReactions(inner1, inner2, F_rhs) {
+  const r = V.sub(inner2, inner1);  // axis vector
+  const rSq = V.dot(r, r);
+  if (rSq < 1e-12) return { R1: V.scale(F_rhs, 0.5), R2: V.scale(F_rhs, 0.5) };
+
+  // M_rhs = r1 x (-F_from_outer_at_outer) + ... but here F_rhs is already the total
+  // We need to compute M_rhs from the caller
+  // Actually, we'll compute it differently - see below
+  const e_ax = V.norm(r);
+
+  // Split force into axial and perpendicular components
+  const axialF = V.dot(F_rhs, e_ax);
+  const perpF = V.sub(F_rhs, V.scale(e_ax, axialF));
+
+  // Perpendicular force is carried by moment equilibrium
+  // r x R2_perp must balance the moment, but for pure force balance
+  // R2_perp and R1_perp must sum to perpF
+  // Using moment about inner1: r x R2_perp determines R2_perp direction
+  // R2_perp = perpF * |r1_from_inner1| / (|r1| + |r2|) approximately
+  // But for exact solution with moment equilibrium of a loaded wishbone,
+  // we need the actual moments from F_LWO and F_spring.
+
+  // For now, use the simpler approach: split perpendicular force
+  // proportionally to arm distances from the load application point
+  // This is handled by the caller providing the correct M_rhs
+
+  return null; // placeholder - actual computation in calculateReactions
+}
+
+function calculateReactions() {
+  const g = id => { const j=joints.find(j=>j.id===id); if(!j) throw new Error('Joint '+id+' not found'); return j.pos; };
+  const LWFI=g('LWFI'), LWRI=g('LWRI'), LWO=g('LWO');
+  const UWFI=g('UWFI'), UWRI=g('UWRI'), UWO=g('UWO');
+  const OTR=g('OTR'), ITR=g('ITR');
+  const WS=g('WS'), WC=g('WC');
+  const SPL=g('SPL'), SPU=g('SPU');
+
+  const uwB = wishboneBasis(UWFI, UWRI, UWO);
+  if (!uwB) return { reactions:[], springResult:null, lowerWF:V.zero(), trackRodF:0, upperWF:V.zero(), success:false, msg:'Верхний рычаг: точки коллинеарны.' };
+  const {e1:eU1, e2:eU2} = uwB;
+  const eTR = V.norm(V.sub(OTR, ITR));
+  const eSpr = V.norm(V.sub(SPU, SPL));
+  const eLWax = V.norm(V.sub(LWRI, LWFI));
+
+  // Force application points
+  const CP = { x: WC.x, y: WC.y, z: WC.z - wheelRadius };
+  const Fx_vec = { x: tireForces.Fx, y: 0, z: 0 };
+  const Fyz_vec = { x: 0, y: tireForces.Fy, z: tireForces.Fz };
+  const F = V.add(Fx_vec, Fyz_vec);
+
+  const eSp = V.norm(V.sub(WC, WS));
+  const Mb = V.scale(eSp, brakingMoment);
+  const ref = WS;
+  const rL = V.sub(LWO,ref), rU = V.sub(UWO,ref), rOTR = V.sub(OTR,ref);
+  const rWC = V.sub(WC,ref);
+  const rCP = V.sub(CP,ref);
+
+  const rLWOfi = V.sub(LWO, LWFI), rSPLfi = V.sub(SPL, LWFI);
+  const dVec = V.cross(eLWax, rLWOfi);
+  const aScl = V.dot(V.cross(rSPLfi, eSpr), eLWax);
+  const rUxe1 = V.cross(rU, eU1), rUxe2 = V.cross(rU, eU2);
+  const rOxeTR = V.cross(rOTR, eTR);
+
+  // Force balance: same regardless of application point
+  const rhsF = V.scale(F, -1);
+
+  // Moment balance: Fx at WC, Fy+Fz at CP
+  const rhsM = V.add(
+    V.add(
+      V.scale(V.cross(rWC, Fx_vec), -1),
+      V.scale(V.cross(rCP, Fyz_vec), -1)
+    ),
+    V.scale(Mb, -1)
+  );
+
+  const A = [
+    [1,0,0, eU1.x,eU2.x,eTR.x, 0],
+    [0,1,0, eU1.y,eU2.y,eTR.y, 0],
+    [0,0,1, eU1.z,eU2.z,eTR.z, 0],
+    [0,-rL.z,rL.y, rUxe1.x,rUxe2.x,rOxeTR.x, 0],
+    [rL.z,0,-rL.x, rUxe1.y,rUxe2.y,rOxeTR.y, 0],
+    [-rL.y,rL.x,0, rUxe1.z,rUxe2.z,rOxeTR.z, 0],
+    [-dVec.x,-dVec.y,-dVec.z, 0,0,0, aScl],
+  ];
+  const b = [rhsF.x, rhsF.y, rhsF.z, rhsM.x, rhsM.y, rhsM.z, 0];
+  const x = solveLinearSystem(A, b);
+  if (!x) return { reactions:[], springResult:null, lowerWF:V.zero(), trackRodF:0, upperWF:V.zero(), success:false, msg:'Сингулярная система. Проверьте геометрию.' };
+
+  const [FLx,FLy,FLz,aU,bU,lTR,lSpr] = x;
+  const FL = {x:FLx,y:FLy,z:FLz};
+  const FU = V.add(V.scale(eU1,aU), V.scale(eU2,bU));
+  const FOTR = V.scale(eTR, lTR);
+  const FSpr = V.scale(eSpr, lSpr);
+
+  // ============================
+  // Lower wishbone chassis reactions via moment equilibrium
+  // ============================
+  // Forces ON the wishbone: at LWO: -FL, at SPL: FSpr, at LWFI: R1, at LWRI: R2
+  // Force balance: R1 + R2 = FL - FSpr = rhsLW
+  // Moment about LWFI: (LWRI-LWFI) x R2 + (LWO-LWFI) x (-FL) + (SPL-LWFI) x FSpr = 0
+  // => (LWRI-LWFI) x R2 = (LWO-LWFI) x FL - (SPL-LWFI) x FSpr = M_rhs_LW
+  const rhsLW = V.sub(FL, FSpr);
+  const rLWRI_fi = V.sub(LWRI, LWFI);
+  const rLWO_fi2 = V.sub(LWO, LWFI);
+  const rSPL_fi2 = V.sub(SPL, LWFI);
+  const M_rhs_LW = V.sub(V.cross(rLWO_fi2, FL), V.cross(rSPL_fi2, FSpr));
+
+  // Solve r x R2 = M for R2:
+  // R2 = (M x r) / (r.r) + lambda * r_hat
+  const rLWRIsq = V.dot(rLWRI_fi, rLWRI_fi);
+  let RLWRI, RLWFI;
+  if (rLWRIsq > 1e-12) {
+    const R2_perp = V.scale(V.cross(M_rhs_LW, rLWRI_fi), 1/rLWRIsq);
+    // Distribute axial component equally between the two joints
+    const e_LW_ax = V.norm(rLWRI_fi);
+    const axialLW = V.dot(rhsLW, e_LW_ax);
+    RLWRI = V.add(R2_perp, V.scale(e_LW_ax, axialLW / 2));
+    RLWFI = V.sub(rhsLW, RLWRI);
+  } else {
+    RLWFI = V.scale(rhsLW, 0.5);
+    RLWRI = V.scale(rhsLW, 0.5);
+  }
+
+  // ============================
+  // Upper wishbone chassis reactions via moment equilibrium
+  // ============================
+  // Forces ON the wishbone: at UWO: -FU, at UWFI: R1, at UWRI: R2
+  // Force balance: R1 + R2 = FU
+  // Moment about UWFI: (UWRI-UWFI) x R2 + (UWO-UWFI) x (-FU) = 0
+  // => (UWRI-UWFI) x R2 = (UWO-UWFI) x FU = M_rhs_UW
+  const rhsUW = FU;
+  const rUWRI_fi = V.sub(UWRI, UWFI);
+  const rUWO_fi = V.sub(UWO, UWFI);
+  const M_rhs_UW = V.cross(rUWO_fi, FU);
+
+  let RUWFI, RUWRI;
+  const rUWRIsq = V.dot(rUWRI_fi, rUWRI_fi);
+  if (rUWRIsq > 1e-12) {
+    const R2_perp_UW = V.scale(V.cross(M_rhs_UW, rUWRI_fi), 1/rUWRIsq);
+    const e_UW_ax = V.norm(rUWRI_fi);
+    const axialUW = V.dot(rhsUW, e_UW_ax);
+    RUWRI = V.add(R2_perp_UW, V.scale(e_UW_ax, axialUW / 2));
+    RUWFI = V.sub(rhsUW, RUWRI);
+  } else {
+    RUWFI = V.scale(rhsUW, 0.5);
+    RUWRI = V.scale(rhsUW, 0.5);
+  }
+
+  const RITR = V.scale(FOTR, -1);
+  const RSPU = V.scale(FSpr, -1);
+
+  const reactions = [
+    {jid:'LWO', label:'Нижний рычаг наружный', force:FL, mag:V.mag(FL)},
+    {jid:'UWO', label:'Верхний рычаг наружный', force:FU, mag:V.mag(FU)},
+    {jid:'OTR', label:'Наружный шарнир рул. тяги', force:FOTR, mag:V.mag(FOTR)},
+    {jid:'LWFI', label:'Нижний рычаг передн. внутр.', force:RLWFI, mag:V.mag(RLWFI)},
+    {jid:'LWRI', label:'Нижний рычаг задн. внутр.', force:RLWRI, mag:V.mag(RLWRI)},
+    {jid:'UWFI', label:'Верхний рычаг передн. внутр.', force:RUWFI, mag:V.mag(RUWFI)},
+    {jid:'UWRI', label:'Верхний рычаг задн. внутр.', force:RUWRI, mag:V.mag(RUWRI)},
+    {jid:'ITR', label:'Внутренний шарнир рул. тяги', force:RITR, mag:V.mag(RITR)},
+    {jid:'SPL', label:'Пружина (нижняя точка)', force:FSpr, mag:V.mag(FSpr)},
+    {jid:'SPU', label:'Пружина (верхняя точка)', force:RSPU, mag:V.mag(RSPU)},
+  ];
+
+  // Residual check
+  const resF = V.add(V.add(V.add(FL,FU),FOTR),F);
+  const resM = V.add(
+    V.add(V.add(V.cross(rL,FL),V.cross(rU,FU)),V.cross(rOTR,FOTR)),
+    V.add(V.add(V.cross(rWC,Fx_vec),V.cross(rCP,Fyz_vec)),Mb)
+  );
+  const resAA = Math.abs(V.dot(V.cross(rLWOfi,V.scale(FL,-1)),eLWax)+lSpr*aScl);
+  const res = Math.max(V.mag(resF),V.mag(resM),resAA);
+  const totL = Math.max(V.mag(F),1);
+  const ok = res/totL < 0.01;
+
+  return {
+    reactions, springResult:{force:lSpr, forceVec:FSpr, dir:eSpr},
+    lowerWF:FL, trackRodF:lTR, upperWF:FU,
+    success:ok,
+    msg: ok ? 'Решение найдено (невязка: '+res.toFixed(2)+'). Сила пружины: '+Math.abs(lSpr).toFixed(0)+' Н'
+            : 'Решение неточное (невязка: '+res.toFixed(2)+'). Проверьте геометрию.'
+  };
+}
+
+// ============================================================
+// THREE.JS SCENE
+// ============================================================
+let scene, camera, renderer, controls;
+let dynamicObjects = [];
+let sceneCenter = new THREE.Vector3(0, 0.2, -0.3);
+
+function toThree(v) { return new THREE.Vector3(v.x*SCALE, v.z*SCALE, -v.y*SCALE); }
+
+function getContactPatch() {
+  const wc = joints.find(j=>j.id==='WC');
+  if (!wc) return null;
+  return { x: wc.pos.x, y: wc.pos.y, z: wc.pos.z - wheelRadius };
+}
+
+function initScene() {
+  const container = document.getElementById('viewer');
+  scene = new THREE.Scene();
+
+  // Orthographic camera
+  const aspect = container.clientWidth / container.clientHeight;
+  const frustumSize = 1.0;
+  camera = new THREE.OrthographicCamera(
+    -frustumSize * aspect / 2, frustumSize * aspect / 2,
+    frustumSize / 2, -frustumSize / 2,
+    0.01, 100
+  );
+  camera.position.set(0.5, 0.7, 0.8);
+  camera.lookAt(sceneCenter);
+
+  renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setClearColor(0xffffff);
+  container.appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.1;
+  controls.enableRotate = true;
+  controls.target.copy(sceneCenter);
+  controls.update();
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+  const dir1 = new THREE.DirectionalLight(0xffffff, 0.6); dir1.position.set(5,8,5); scene.add(dir1);
+  const dir2 = new THREE.DirectionalLight(0xffffff, 0.2); dir2.position.set(-3,5,-5); scene.add(dir2);
+
+  // Grid at contact patch level
+  rebuildScene();
+
+  window.addEventListener('resize', () => {
+    const a = container.clientWidth / container.clientHeight;
+    camera.left = -frustumSize * a / 2;
+    camera.right = frustumSize * a / 2;
+    camera.top = frustumSize / 2;
+    camera.bottom = -frustumSize / 2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  });
+
+  animate();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function clearDynamic() {
+  dynamicObjects.forEach(o => scene.remove(o));
+  dynamicObjects = [];
+}
+
+function createThickLine(from, to, color, radius) {
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const length = dir.length();
+  if (length < 1e-6) return null;
+  const geometry = new THREE.CylinderGeometry(radius, radius, length, 8, 1);
+  const material = new THREE.MeshStandardMaterial({color, transparent:true, opacity:0.85, roughness:0.4, metalness:0.3});
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.copy(from.clone().add(to).multiplyScalar(0.5));
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const d = dir.clone().normalize();
+  if (Math.abs(d.dot(yAxis)) > 0.9999) {
+    if (d.y < 0) mesh.rotation.z = Math.PI;
+  } else {
+    mesh.quaternion.setFromUnitVectors(yAxis, d);
+  }
+  return mesh;
+}
+
+function rebuildScene() {
+  clearDynamic();
+  const jm = {}; joints.forEach(j => jm[j.id] = j.pos);
+  const cp = getContactPatch();
+  const cpY = cp ? cp.z * SCALE : 0; // ground level in Three.js Y
+
+  // Update scene center
+  const allPts = joints.map(j => toThree(j.pos));
+  if (cp) allPts.push(toThree(cp));
+  sceneCenter.set(0,0,0);
+  allPts.forEach(p => sceneCenter.add(p));
+  sceneCenter.divideScalar(allPts.length);
+
+  // Grid at ground level
+  const grid = new THREE.GridHelper(3, 30, 0xd1d5db, 0xe5e7eb);
+  grid.position.y = cpY;
+  scene.add(grid); dynamicObjects.push(grid);
+
+  // Axes at ground level
+  const axes = new THREE.AxesHelper(0.15);
+  axes.position.y = cpY + 0.001;
+  scene.add(axes); dynamicObjects.push(axes);
+
+  // Joint spheres
+  joints.forEach(j => {
+    const g = new THREE.SphereGeometry(0.01, 16, 16);
+    const m = new THREE.MeshStandardMaterial({color:j.color, roughness:0.3, metalness:0.6});
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.copy(toThree(j.pos));
+    scene.add(mesh); dynamicObjects.push(mesh);
+
+    addLabel(toThree(j.pos).clone().add(new THREE.Vector3(0,0.022,0)), j.short, j.color);
+  });
+
+  // Contact patch point
+  if (cp) {
+    const cp3 = toThree(cp);
+    const cpSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.008, 12, 12),
+      new THREE.MeshStandardMaterial({color:0xef4444, roughness:0.3, metalness:0.4})
+    );
+    cpSphere.position.copy(cp3);
+    scene.add(cpSphere); dynamicObjects.push(cpSphere);
+    addLabel(cp3.clone().add(new THREE.Vector3(0,0.02,0)), 'CP', '#ef4444');
+  }
+
+  // Links (thick cylinders for arms, spring for spring)
+  LINKS.forEach(link => {
+    const from = jm[link.from], to = jm[link.to];
+    if (!from || !to) return;
+    if (link.isSpring) {
+      addSpring(toThree(from), toThree(to), link.color);
+    } else {
+      const mesh = createThickLine(toThree(from), toThree(to), link.color, link.thickness || 0.004);
+      if (mesh) { scene.add(mesh); dynamicObjects.push(mesh); }
+    }
+  });
+
+  // Wheel (tire torus centered at WC)
+  addWheel(jm['WS'], jm['WC']);
+
+  // Ground plane at contact patch level
+  if (cp) {
+    const cp3 = toThree(cp);
+    const gp = new THREE.Mesh(
+      new THREE.PlaneGeometry(3, 3),
+      new THREE.MeshStandardMaterial({color:0xf1f5f9, transparent:true, opacity:0.4, side:THREE.DoubleSide})
+    );
+    gp.rotation.x = -Math.PI/2; gp.position.set(cp3.x, cp3.y+0.001, cp3.z);
+    scene.add(gp); dynamicObjects.push(gp);
+
+    // Contact ring
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.01, 0.018, 16),
+      new THREE.MeshStandardMaterial({color:0xef4444, side:THREE.DoubleSide, transparent:true, opacity:0.8})
+    );
+    ring.rotation.x = -Math.PI/2; ring.position.set(cp3.x, cp3.y+0.002, cp3.z);
+    scene.add(ring); dynamicObjects.push(ring);
+  }
+
+  // Force arrows
+  if (jm['WC'] && cp) {
+    const wc3 = toThree(jm['WC']);
+    const cp3 = toThree(cp);
+    const forceScale = SCALE * 0.12;
+
+    // Fx arrow at wheel center (orange)
+    if (Math.abs(tireForces.Fx) > 1) {
+      const fxDir = new THREE.Vector3(1, 0, 0); // suspension X = Three.js X
+      const fxLen = Math.min(Math.abs(tireForces.Fx) * forceScale, 0.5);
+      const fxSign = tireForces.Fx > 0 ? 1 : -1;
+      const arrow = new THREE.ArrowHelper(fxDir.clone().multiplyScalar(fxSign), wc3, fxLen, 0xf97316, fxLen*0.2, fxLen*0.1);
+      scene.add(arrow); dynamicObjects.push(arrow);
+      addLabel(wc3.clone().add(new THREE.Vector3(fxSign*fxLen*1.3, 0, 0)), 'Fx='+tireForces.Fx.toFixed(0)+'Н', '#f97316');
+    }
+
+    // Fy arrow at contact patch (red)
+    if (Math.abs(tireForces.Fy) > 1) {
+      const fyDir = new THREE.Vector3(0, 0, -1); // suspension Y+ = Three.js Z-
+      const fyLen = Math.min(Math.abs(tireForces.Fy) * forceScale, 0.5);
+      const fySign = tireForces.Fy > 0 ? 1 : -1;
+      const arrow = new THREE.ArrowHelper(fyDir.clone().multiplyScalar(fySign), cp3, fyLen, 0xef4444, fyLen*0.2, fyLen*0.1);
+      scene.add(arrow); dynamicObjects.push(arrow);
+      addLabel(cp3.clone().add(new THREE.Vector3(0, 0, -fySign*fyLen*1.3)), 'Fy='+tireForces.Fy.toFixed(0)+'Н', '#ef4444');
+    }
+
+    // Fz arrow at contact patch (blue)
+    if (Math.abs(tireForces.Fz) > 1) {
+      const fzDir = new THREE.Vector3(0, 1, 0); // suspension Z+ = Three.js Y+
+      const fzLen = Math.min(Math.abs(tireForces.Fz) * forceScale, 0.5);
+      const fzSign = tireForces.Fz > 0 ? 1 : -1;
+      const arrow = new THREE.ArrowHelper(fzDir.clone().multiplyScalar(fzSign), cp3, fzLen, 0x3b82f6, fzLen*0.2, fzLen*0.1);
+      scene.add(arrow); dynamicObjects.push(arrow);
+      addLabel(cp3.clone().add(new THREE.Vector3(0, fzSign*fzLen*1.3, 0)), 'Fz='+tireForces.Fz.toFixed(0)+'Н', '#3b82f6');
+    }
+  }
+
+  // Reaction arrows
+  if (showReactions && results && results.reactions) {
+    const maxR = Math.max(...results.reactions.map(r=>r.mag));
+    results.reactions.forEach(r => {
+      const jp = jm[r.jid];
+      if (!jp) return;
+      // Map force vector: suspension (x,y,z) -> Three.js (x, z, -y)
+      const fv = new THREE.Vector3(r.force.x, r.force.z, -r.force.y);
+      const mag = fv.length();
+      if (mag < 0.001) return;
+      const displayScale = 0.12 / Math.max(maxR * SCALE, 1e-6);
+      const dm = Math.min(mag * displayScale, 0.5);
+      const dir = fv.clone().normalize();
+      const isSpr = r.jid==='SPL'||r.jid==='SPU';
+      const intensity = maxR>0 ? r.mag/maxR : 0;
+      const color = isSpr ? 0xa855f7 : new THREE.Color().setHSL(0.08-intensity*0.08, 0.9, 0.45);
+      const arrow = new THREE.ArrowHelper(dir, toThree(jp), dm, color, dm*0.2, dm*0.1);
+      scene.add(arrow); dynamicObjects.push(arrow);
+      addLabel(toThree(jp).clone().add(dir.clone().multiplyScalar(dm*1.3)), r.mag.toFixed(0)+'Н', '#'+(isSpr?'a855f7':'fb923c'));
+    });
+  }
+}
+
+function addLabel(pos, text, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160; canvas.height = 48;
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 80, 32);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({map:tex, transparent:true});
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.copy(pos);
+  sprite.scale.set(0.07, 0.022, 1);
+  scene.add(sprite); dynamicObjects.push(sprite);
+}
+
+function addSpring(lower, upper, color) {
+  const dir = new THREE.Vector3().subVectors(upper, lower);
+  const length = dir.length();
+  const numCoils = 8, coilR = 0.012;
+  const straightLen = length*0.08, coilLen = length-2*straightLen;
+  const d = dir.clone().normalize();
+  const up = new THREE.Vector3(0,1,0);
+  let right = new THREE.Vector3().crossVectors(d, up).normalize();
+  if (right.length()<0.1) right.crossVectors(d, new THREE.Vector3(1,0,0)).normalize();
+  const forward = new THREE.Vector3().crossVectors(right, d).normalize();
+  const pts = [lower.clone()];
+  pts.push(lower.clone().add(d.clone().multiplyScalar(straightLen)));
+  for (let i=0; i<=numCoils*20; i++) {
+    const t = i/(numCoils*20);
+    const angle = t*numCoils*Math.PI*2;
+    const center = lower.clone().add(d.clone().multiplyScalar(straightLen+t*coilLen));
+    const offset = right.clone().multiplyScalar(Math.cos(angle)*coilR).add(forward.clone().multiplyScalar(Math.sin(angle)*coilR));
+    pts.push(center.add(offset));
+  }
+  pts.push(upper.clone().add(d.clone().multiplyScalar(-straightLen)));
+  pts.push(upper.clone());
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  const m = new THREE.LineBasicMaterial({color, linewidth:2, transparent:true, opacity:0.8});
+  const line = new THREE.Line(g, m);
+  scene.add(line); dynamicObjects.push(line);
+}
+
+function addWheel(ws, wc) {
+  if (!ws || !wc) return;
+  const wc3 = toThree(wc);
+  const ws3 = toThree(ws);
+  const axis = wc3.clone().sub(ws3).normalize();
+  const wheelR = wheelRadius * SCALE;
+
+  const group = new THREE.Group();
+  group.position.copy(wc3); // Center tire at WC!
+
+  // Align with spindle axis
+  const defaultDir = new THREE.Vector3(0,0,1);
+  const q = new THREE.Quaternion().setFromUnitVectors(defaultDir, axis);
+  group.setRotationFromQuaternion(q);
+
+  // Tire (torus only)
+  const tire = new THREE.Mesh(
+    new THREE.TorusGeometry(wheelR*0.78, wheelR*0.22, 16, 36),
+    new THREE.MeshStandardMaterial({color:0x333333, roughness:0.9, metalness:0.1, transparent:true, opacity:0.4})
+  );
+  group.add(tire);
+
+  // Spokes (5 lines)
+  const rimR = wheelR * 0.55;
+  for (let i=0; i<5; i++) {
+    const angle = (i/5)*Math.PI*2;
+    const inner = 0.015;
+    const pts = [
+      new THREE.Vector3(Math.cos(angle)*inner, Math.sin(angle)*inner, 0),
+      new THREE.Vector3(Math.cos(angle)*rimR, Math.sin(angle)*rimR, 0)
+    ];
+    const sg = new THREE.BufferGeometry().setFromPoints(pts);
+    const sl = new THREE.Line(sg, new THREE.LineBasicMaterial({color:0x999999, transparent:true, opacity:0.5}));
+    group.add(sl);
+  }
+
+  scene.add(group); dynamicObjects.push(group);
+}
+
+// ============================================================
+// ORTHOGRAPHIC VIEW BUTTONS
+// ============================================================
+function setView(view) {
+  const d = 2.0;
+  const c = sceneCenter.clone();
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  switch(view) {
+    case 'front':
+      camera.position.set(c.x+d, c.y, c.z);
+      document.querySelectorAll('.view-btn')[0].classList.add('active');
+      break;
+    case 'side':
+      camera.position.set(c.x, c.y, c.z+d);
+      document.querySelectorAll('.view-btn')[1].classList.add('active');
+      break;
+    case 'top':
+      camera.position.set(c.x, c.y+d, c.z+0.001);
+      document.querySelectorAll('.view-btn')[2].classList.add('active');
+      break;
+    case 'iso':
+      camera.position.set(c.x+d*0.6, c.y+d*0.8, c.z+d*0.6);
+      document.querySelectorAll('.view-btn')[3].classList.add('active');
+      break;
+  }
+  camera.lookAt(c);
+  controls.target.copy(c);
+  controls.update();
+}
+
+// ============================================================
+// UI BUILDING
+// ============================================================
+function buildJointsTab() {
+  const container = document.getElementById('tab-joints');
+  const groups = [
+    {key:'lower', label:'Нижний рычаг (треугольный)', color:'#ef4444'},
+    {key:'upper', label:'Верхний рычаг (треугольный)', color:'#3b82f6'},
+    {key:'track', label:'Рулевая тяга', color:'#22c55e'},
+    {key:'wheel', label:'Колесо', color:'#fbbf24'},
+    {key:'spring', label:'Пружина', color:'#a855f7'},
+  ];
+  let html = '<div style="padding:4px 8px;font-size:12px;color:#64748b;font-weight:500">Координаты шарниров (мм)</div>';
+  groups.forEach(g => {
+    const gj = joints.filter(j=>j.group===g.key);
+    if (!gj.length) return;
+    html += `<div class="card" style="border-left:4px solid ${gj[0].color}">`;
+    html += `<div class="card-header"><span class="dot" style="background:${gj[0].color}"></span><h3>${g.label}</h3></div>`;
+    html += '<div class="card-body">';
+    gj.forEach(j => {
+      html += `<div class="joint-row">`;
+      html += `<label>${j.label} <span class="badge">${j.short}</span></label>`;
+      html += '<div class="inputs">';
+      ['x','y','z'].forEach(ax => {
+        html += `<div class="input-group"><span>${ax}</span><input type="number" step="10" value="${j.pos[ax]}" onchange="updateJoint('${j.id}','${ax}',this.value)"/></div>`;
+      });
+      html += '</div></div>';
+    });
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+}
+
+function buildForcesTab() {
+  const container = document.getElementById('tab-forces');
+  container.innerHTML = `
+    <div style="padding:4px 8px;font-size:12px;color:#64748b;font-weight:500">Нагрузки, действующие на колесо</div>
+    <div class="force-card" style="border-left-color:#f97316">
+      <div class="card-header" style="color:#f97316;font-weight:600;font-size:13px">Fx — продольная сила (центр колеса)</div>
+      <div class="card-body">
+        <div class="force-row">
+          <label><span>Fx (продольная)</span><span>Н</span></label>
+          <input type="number" step="100" value="${tireForces.Fx}" onchange="tireForces.Fx=parseFloat(this.value)||0"/>
+          <div class="hint">Прикладывается в центре колеса (WC). + вперёд, − назад</div>
+        </div>
+      </div>
+    </div>
+    <div class="force-card" style="border-left-color:#ef4444">
+      <div class="card-header" style="color:#ef4444;font-weight:600;font-size:13px">Fy, Fz — боковая и вертикальная (пятно контакта)</div>
+      <div class="card-body">
+        <div class="force-row">
+          <label><span>Fy (боковая)</span><span>Н</span></label>
+          <input type="number" step="100" value="${tireForces.Fy}" onchange="tireForces.Fy=parseFloat(this.value)||0"/>
+          <div class="hint">В пятне контакта колеса с дорогой (CP). + наружу, − внутрь</div>
+        </div>
+        <div class="force-row">
+          <label><span>Fz (вертикальная)</span><span>Н</span></label>
+          <input type="number" step="100" value="${tireForces.Fz}" onchange="tireForces.Fz=parseFloat(this.value)||0"/>
+          <div class="hint">В пятне контакта (CP). + вверх, − вниз</div>
+        </div>
+      </div>
+    </div>
+    <div class="force-card" style="border-left-color:#a855f7">
+      <div class="card-header" style="color:#a855f7;font-weight:600;font-size:13px">Тормозной момент</div>
+      <div class="card-body">
+        <div class="force-row">
+          <label><span>M тормозной</span><span>Нм</span></label>
+          <input type="number" step="50" value="${brakingMoment}" onchange="brakingMoment=parseFloat(this.value)||0"/>
+          <div class="hint">Относительно оси колеса</div>
+        </div>
+      </div>
+    </div>
+    <div class="force-card" style="border-left-color:#fbbf24">
+      <div class="card-header" style="color:#fbbf24;font-weight:600;font-size:13px">Параметры колеса</div>
+      <div class="card-body">
+        <div class="force-row">
+          <label><span>Радиус колеса</span><span>мм</span></label>
+          <input type="number" step="10" value="${wheelRadius}" onchange="wheelRadius=parseFloat(this.value)||320"/>
+          <div class="hint">CP = WC − R по оси Z</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-card">
+      <p class="title">Точки приложения сил:</p>
+      <p><b>Fx</b> — центр колеса (WC)</p>
+      <p><b>Fy, Fz</b> — пятно контакта (CP)</p>
+      <p class="title">Система координат:</p>
+      <p>X — продольная (вперёд +)</p>
+      <p>Y — поперечная (наружу +)</p>
+      <p>Z — вертикальная (вверх +)</p>
+    </div>
+  `;
+}
+
+function buildResultsTab() {
+  const container = document.getElementById('tab-results');
+  if (!results) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;color:#94a3b8;font-size:13px">Нажмите "Рассчитать" для вычисления<br/>реакций в шарнирах подвески</div>';
+    return;
+  }
+  let html = '';
+  html += `<div class="status-bar ${results.success?'status-ok':'status-err'}">${results.success?'&#10003;':'&#9888;'} ${results.msg}</div>`;
+
+  if (results.springResult) {
+    const sr = results.springResult;
+    html += `<div class="result-card">
+      <div class="card-header"><span class="dot" style="background:#a855f7"></span><h3>Сила пружины</h3></div>
+      <div class="card-body">
+        <div class="result-frc">
+          <div><div class="lbl">Fx</div><div class="val">${sr.forceVec.x.toFixed(1)}</div></div>
+          <div><div class="lbl">Fy</div><div class="val">${sr.forceVec.y.toFixed(1)}</div></div>
+          <div><div class="lbl">Fz</div><div class="val">${sr.forceVec.z.toFixed(1)}</div></div>
+        </div>
+        <div class="result-total">
+          <span>Сила пружины</span>
+          <span style="display:flex;align-items:center;gap:8px">
+            <span style="color:#94a3b8">${sr.force>0?'сжатие':sr.force<0?'растяжение':'—'}</span>
+            <b style="font-family:monospace">${Math.abs(sr.force).toFixed(0)} Н</b>
+          </span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const lwMag = V.mag(results.lowerWF);
+  const uwMag = V.mag(results.upperWF);
+  html += `<div class="card">
+    <div class="card-header"><h3>Усилия в звеньях</h3></div>
+    <div class="card-body">
+      <div class="link-row"><span class="ll"><span class="dot" style="background:#ef4444"></span>Нижний рычаг (нар.)</span><span class="lr"><span class="val">${lwMag.toFixed(1)} Н</span></span></div>
+      <div class="link-row"><span class="ll"><span class="dot" style="background:#3b82f6"></span>Верхний рычаг (нар.)</span><span class="lr"><span class="val">${uwMag.toFixed(1)} Н</span></span></div>
+      <div class="link-row"><span class="ll"><span class="dot" style="background:#22c55e"></span>Рулевая тяга</span><span class="lr"><span class="val">${Math.abs(results.trackRodF).toFixed(1)} Н</span></span></div>
+    </div>
+  </div>`;
+
+  html += '<div class="card"><div class="card-header"><h3>Реакции в шарнирах</h3></div><div class="card-body">';
+  results.reactions.forEach(r => {
+    html += `<div class="result-joint">
+      <div class="rj-header"><span>${r.label}</span><span class="badge">${r.jid}</span></div>
+      <div class="rj-forces">
+        <div><div class="lbl">Fx</div><div class="val">${r.force.x.toFixed(1)}</div></div>
+        <div><div class="lbl">Fy</div><div class="val">${r.force.y.toFixed(1)}</div></div>
+        <div><div class="lbl">Fz</div><div class="val">${r.force.z.toFixed(1)}</div></div>
+      </div>
+      <div class="rj-mag">|F| = <b>${r.mag.toFixed(1)}</b> Н</div>
+    </div>`;
+  });
+  html += '</div></div>';
+  container.innerHTML = html;
+}
+
+// ============================================================
+// EVENT HANDLERS
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ['joints','forces','results'][i]===name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function updateJoint(id, axis, val) {
+  const j = joints.find(j=>j.id===id);
+  if (j) j.pos[axis] = parseFloat(val)||0;
+  rebuildScene();
+}
+
+function calculate() {
+  try {
+    results = calculateReactions();
+    showReactions = true;
+    buildResultsTab();
+    switchTab('results');
+    rebuildScene();
+    document.getElementById('legend-reactions').style.display = '';
+    const sb = document.getElementById('status-bar');
+    sb.style.display = '';
+    sb.className = 'status-bar ' + (results.success?'status-ok':'status-err');
+    sb.style.margin = '8px';
+    sb.style.padding = '10px';
+    sb.style.borderRadius = '6px';
+    sb.style.fontSize = '12px';
+    sb.innerHTML = (results.success?'&#10003;':'&#9888;')+' '+results.msg;
+  } catch(e) {
+    results = { reactions:[], springResult:null, lowerWF:V.zero(), trackRodF:0, upperWF:V.zero(), success:false, msg:'Ошибка: '+e.message };
+    showReactions = true;
+    buildResultsTab();
+  }
+}
+
+function resetDefaults() {
+  joints = JOINT_DEFS.map(j => ({...j, pos:{...j.pos}}));
+  tireForces = { Fx:0, Fy:3000, Fz:-4000 };
+  brakingMoment = 1000;
+  wheelRadius = 320;
+  results = null;
+  showReactions = false;
+  document.getElementById('legend-reactions').style.display = 'none';
+  document.getElementById('status-bar').style.display = 'none';
+  buildJointsTab();
+  buildForcesTab();
+  buildResultsTab();
+  rebuildScene();
+}
+
+function exportResults() {
+  if (!results) return;
+  const data = {
+    joints: joints.map(j=>({id:j.id, label:j.label, position:j.pos})),
+    tireForces, brakingMoment, wheelRadius,
+    springForce: results.springResult ? results.springResult.force : 0,
+    reactions: results.reactions.map(r=>({
+      joint: r.label,
+      force: {x:+r.force.x.toFixed(2), y:+r.force.y.toFixed(2), z:+r.force.z.toFixed(2)},
+      magnitude: +r.mag.toFixed(2)
+    }))
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'suspension_results.json';
+  a.click();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+buildJointsTab();
+buildForcesTab();
+buildResultsTab();
+initScene();
+</script>
+</body>
+</html>

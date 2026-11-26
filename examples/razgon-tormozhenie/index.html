@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симуляция динамики автомобиля</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #ui-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 0 0 15px 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            width: 90%;
+            max-width: 1000px;
+            z-index: 10;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85em;
+            color: #555;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="range"], input[type="number"], select {
+            width: 100%;
+        }
+
+        .value-display {
+            font-weight: normal;
+            color: #007bff;
+            float: right;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            overflow: hidden;
+            background: #e0e0e0;
+            margin-top: 10px;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #speedometer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: #00ff00;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 24px;
+            border: 2px solid #444;
+        }
+
+        button {
+            grid-column: 1 / -1;
+            padding: 12px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #218838;
+        }
+
+        button.stop {
+            background-color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+
+<div id="ui-panel">
+    <div class="control-group">
+        <label>Режим:
+            <select id="mode">
+                <option value="accel">Разгон (0 → V)</option>
+                <option value="brake">Торможение (V → 0)</option>
+            </select>
+        </label>
+    </div>
+    <div class="control-group">
+        <label>Масса: <span class="value-display" id="val-mass">1500</span> кг
+            <input type="range" id="mass" min="800" max="3500" value="1500">
+        </label>
+    </div>
+    <div class="control-group">
+        <label>Колесная база: <span class="value-display" id="val-wheelbase">2.7</span> м
+            <input type="range" id="wheelbase" min="2.0" max="4.5" step="0.1" value="2.7">
+        </label>
+    </div>
+    <div class="control-group">
+        <label>Высота ЦМ: <span class="value-display" id="val-hcm">0.5</span> м
+            <input type="range" id="hcm" min="0.2" max="1.5" step="0.05" value="0.5">
+        </label>
+    </div>
+    <div class="control-group">
+        <label>Положение ЦМ (от передней оси): <span class="value-display" id="val-pcm">50</span> %
+            <input type="range" id="pcm" min="20" max="80" value="50">
+        </label>
+    </div>
+    <div class="control-group">
+        <label>Ускорение/Замедление: <span class="value-display" id="val-accel">4.0</span> м/с²
+            <input type="range" id="accel" min="0.5" max="9.0" step="0.1" value="4.0">
+        </label>
+    </div>
+    <div class="control-group">
+        <label>Целевая/Нач. скорость: <span class="value-display" id="val-targetV">100</span> км/ч
+            <input type="range" id="targetV" min="20" max="200" value="100">
+        </label>
+    </div>
+    <button id="startBtn">СТАРТ</button>
+</div>
+
+<div id="canvas-container">
+    <canvas id="simCanvas"></canvas>
+    <div id="speedometer">0.0 км/ч</div>
+</div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const speedometer = document.getElementById('speedometer');
+    const startBtn = document.getElementById('startBtn');
+
+    // Параметры симуляции
+    let isRunning = false;
+    let currentV = 0; // м/с
+    let currentA = 0; // м/с^2
+    let roadPos = 0;
+    let wheelAngle = 0;
+    let startTime = 0;
+    let lastTime = 0;
+
+    // Настройки из UI
+    const params = {
+        get mass() { return parseFloat(document.getElementById('mass').value) },
+        get wheelbase() { return parseFloat(document.getElementById('wheelbase').value) },
+        get hcm() { return parseFloat(document.getElementById('hcm').value) },
+        get pcm() { return parseFloat(document.getElementById('pcm').value) / 100 },
+        get accel() { return parseFloat(document.getElementById('accel').value) },
+        get targetV() { return parseFloat(document.getElementById('targetV').value) / 3.6 },
+        get mode() { return document.getElementById('mode').value }
+    };
+
+    // Обновление цифр в интерфейсе
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', (e) => {
+            const display = document.getElementById('val-' + e.target.id);
+            if(display) display.innerText = e.target.value;
+        });
+    });
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = 500;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function drawCar(v, a, reactions) {
+        const centerX = canvas.width / 2;
+        const centerY = 350;
+        const scale = 100; // 1 метр = 100 пикселей
+
+        const L_px = params.wheelbase * scale;
+        const frontWheelX = centerX + (1 - params.pcm) * L_px;
+        const rearWheelX = centerX - params.pcm * L_px;
+        
+        // Угол наклона кузова (упрощенная модель жесткости подвески)
+        // Угол пропорционален ускорению и высоте ЦМ
+        const pitchAngle = (a * params.hcm) / (params.wheelbase * 15);
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(pitchAngle);
+
+        // Корпус автомобиля (относительно центра масс)
+        ctx.fillStyle = "#3498db";
+        const bodyWidth = L_px + 80;
+        const bodyHeight = 50;
+        ctx.fillRect(-bodyWidth/2 - (params.pcm - 0.5)*L_px, -bodyHeight - 20, bodyWidth, bodyHeight);
+        
+        // Кабина
+        ctx.fillStyle = "rgba(52, 152, 219, 0.8)";
+        ctx.beginPath();
+        ctx.moveTo(-40 - (params.pcm - 0.5)*L_px, -70);
+        ctx.lineTo(60 - (params.pcm - 0.5)*L_px, -70);
+        ctx.lineTo(30 - (params.pcm - 0.5)*L_px, -110);
+        ctx.lineTo(-20 - (params.pcm - 0.5)*L_px, -110);
+        ctx.closePath();
+        ctx.fill();
+
+        // Центр масс (маркер)
+        const cmY = -params.hcm * scale;
+        ctx.beginPath();
+        ctx.arc(0, cmY, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "black";
+        ctx.fill();
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, cmY-8); ctx.lineTo(0, cmY+8);
+        ctx.moveTo(-8, cmY); ctx.lineTo(8, cmY);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Колеса (рисуются без наклона кузова, но со смещением)
+        const drawWheel = (x, angle) => {
+            ctx.save();
+            ctx.translate(x, centerY);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.arc(0, 0, 25, 0, Math.PI * 2);
+            ctx.fillStyle = "#333";
+            ctx.fill();
+            // Рисунок диска чтобы видеть вращение
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 3;
+            for(let i=0; i<5; i++) {
+                ctx.rotate((Math.PI * 2) / 5);
+                ctx.moveTo(0,0); ctx.lineTo(0, 20);
+            }
+            ctx.stroke();
+            ctx.restore();
+        };
+
+        drawWheel(frontWheelX, wheelAngle);
+        drawWheel(rearWheelX, wheelAngle);
+
+        // Отрисовка векторов реакций (стрелки)
+        const drawArrow = (x, y, force, color) => {
+            const arrowScale = 0.01; // Масштаб силы
+            const length = force * arrowScale;
+            if (length === 0) return;
+
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y - length);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // Наконечник
+            ctx.beginPath();
+            ctx.moveTo(x - 8, y - length + (length > 0 ? 10 : -10));
+            ctx.lineTo(x, y - length);
+            ctx.lineTo(x + 8, y - length + (length > 0 ? 10 : -10));
+            ctx.stroke();
+        };
+
+        drawArrow(frontWheelX, centerY + 25, reactions.front, "#e74c3c"); // Красная - перед
+        drawArrow(rearWheelX, centerY + 25, reactions.rear, "#f1c40f");  // Желтая - зад
+    }
+
+    function drawRoad(v) {
+        ctx.strokeStyle = "#999";
+        ctx.lineWidth = 2;
+        const step = 100;
+        roadPos = (roadPos - v * 2) % step; 
+        
+        ctx.beginPath();
+        for (let x = roadPos - step; x < canvas.width + step; x += step) {
+            ctx.moveTo(x, 377);
+            ctx.lineTo(x + 50, 377);
+        }
+        ctx.stroke();
+        
+        // Асфальт
+        ctx.fillStyle = "#555";
+        ctx.fillRect(0, 378, canvas.width, 5);
+    }
+
+    function update(time) {
+        if (!isRunning) return;
+        
+        const dt = (time - lastTime) / 1000;
+        lastTime = time;
+
+        // Физика скорости
+        if (params.mode === 'accel') {
+            if (currentV < params.targetV) {
+                currentA = params.accel;
+                currentV += currentA * dt;
+            } else {
+                currentV = params.targetV;
+                currentA = 0;
+            }
+        } else {
+            if (currentV > 0) {
+                currentA = -params.accel;
+                currentV += currentA * dt;
+            } else {
+                currentV = 0;
+                currentA = 0;
+            }
+        }
+
+        // Анимация вращения и дороги
+        wheelAngle += (currentV * dt) / 0.3; // 0.3 - радиус колеса
+        
+        // Расчет реакций опор
+        const g = 9.81;
+        const m = params.mass;
+        const L = params.wheelbase;
+        const h = params.hcm;
+        const pcm = params.pcm; // доля веса спереди в статике
+
+        // Статические нагрузки
+        const F_rear_static = m * g * pcm;
+        const F_front_static = m * g * (1 - pcm);
+
+        // Динамический перенос веса: dW = (m * a * h) / L
+        // При ускорении (a > 0) dW положительный -> перенос назад
+        const dW = (m * currentA * h) / L;
+
+        const reactions = {
+            front: F_front_static - dW,
+            rear: F_rear_static + dW
+        };
+
+        // Отрисовка
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawRoad(currentV);
+        drawCar(currentV, currentA, reactions);
+        
+        speedometer.innerText = (currentV * 3.6).toFixed(1) + " км/ч";
+
+        requestAnimationFrame(update);
+    }
+
+    startBtn.addEventListener('click', () => {
+        if (!isRunning) {
+            isRunning = true;
+            if (params.mode === 'accel') {
+                currentV = 0;
+            } else {
+                currentV = params.targetV;
+            }
+            lastTime = performance.now();
+            startBtn.innerText = "СБРОС";
+            startBtn.classList.add('stop');
+            requestAnimationFrame(update);
+        } else {
+            isRunning = false;
+            currentV = 0;
+            currentA = 0;
+            startBtn.innerText = "СТАРТ";
+            startBtn.classList.remove('stop');
+            // Очистить и нарисовать статику
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawRoad(0);
+            drawCar(0, 0, {
+                front: params.mass * 9.81 * (1 - params.pcm),
+                rear: params.mass * 9.81 * params.pcm
+            });
+            speedometer.innerText = "0.0 км/ч";
+        }
+    });
+
+    // Начальная отрисовка
+    drawRoad(0);
+    drawCar(0, 0, {
+        front: 1500 * 9.81 * 0.5,
+        rear: 1500 * 9.81 * 0.5
+    });
+
+</script>
+</body>
+</html>
