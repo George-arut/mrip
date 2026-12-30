@@ -1,502 +1,1562 @@
 <!DOCTYPE html>
+<!-- QuarterCar Lab · 2mass.htm · инженерный стенд 2-DOF модели подвески -->
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Модель подвески (Четверть автомобиля)</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuarterCar Lab — 2-DOF модель подвески (четверть автомобиля)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b5cd6'/%3E%3Cpath d='M8 2v2l4 1.2-8 2.4 8 2.4-8 2.4 4 1.2v2' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#edf0f5; --panel:#ffffff; --panel2:#f6f8fb; --line:#d8dfe8; --line2:#c2cdda;
+  --ink:#16202e; --mut:#5c6b80; --faint:#8b99ac;
+  --blue:#0b5cd6; --blue-d:#0a4fc0; --blue-t:#e8f0fc; --blue-b:#b9d2f4;
+  --orange:#e05e00; --orange-ink:#b04a00; --orange-t:#fdeee1; --orange-b:#f2c9a8;
+  --teal:#0c8a6a; --teal-ink:#0a7458; --teal-t:#e1f3ed;
+  --graph:#55637a; --graph-t:#eceff4;
+  --red:#cf2438; --red-t:#fbe9ec;
+  --amber:#b97d00; --amber-t:#fdf3da;
+  --green:#188a42; --green-t:#e3f3e9;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Consolas,monospace;
+  --sh:0 1px 2px rgba(22,32,46,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--sans);font-size:13px;color:var(--ink);background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased}
+*{scrollbar-width:thin;scrollbar-color:#b6c2d4 #e8edf3}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#e8edf3;border-left:1px solid var(--line)}
+::-webkit-scrollbar-thumb{background:#b6c2d4;border-radius:5px;border:2px solid #e8edf3}
+::-webkit-scrollbar-thumb:hover{background:#8fa2ba}
+::-webkit-scrollbar-corner{background:#e8edf3}
+body.resizing-x{cursor:col-resize;user-select:none}
+body.resizing-y{cursor:row-resize;user-select:none}
+body.resizing-x *,body.resizing-y *{cursor:inherit!important}
 
-        :root {
-            --bg-color: #0f1115;
-            --card-bg: #1a1d24;
-            --accent-blue: #00d2ff;
-            --accent-orange: #ff7b00;
-            --text-main: #ffffff;
-            --text-muted: #8b9bb4;
-            --border-color: #2a2f3a;
-        }
+/* ================= TITLE BAR ================= */
+#titlebar{height:46px;display:flex;align-items:center;gap:12px;padding:0 14px;
+  background:linear-gradient(180deg,#ffffff,#f7f9fc);border-bottom:1px solid var(--line)}
+.logo{width:27px;height:27px;border-radius:6px;background:linear-gradient(145deg,#1266e3,#0847a8);
+  display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 1px 3px rgba(11,92,214,.35)}
+.app-name{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.app-name b{font-size:13.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.app-name b em{font-style:normal;color:var(--blue)}
+.app-name span{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.doc-chip{font-family:var(--mono);font-size:11px;color:var(--mut);background:var(--panel2);
+  border:1px solid var(--line);border-radius:4px;padding:3px 8px;white-space:nowrap}
+#titlebar .right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.led-wrap{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.05em}
+#ledDot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-t)}
+#ledDot.run{animation:pulse 1.6s ease-in-out infinite}
+#ledDot.stop{background:#98a5b6;box-shadow:0 0 0 3px #eceff3;animation:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px var(--green-t)}50%{box-shadow:0 0 0 5px rgba(24,138,66,.18)}}
+.t-chip{font-family:var(--mono);font-size:12px;font-weight:500;background:var(--panel2);
+  border:1px solid var(--line);border-radius:4px;padding:4px 9px;min-width:118px;text-align:right}
+.fps-chip{font-family:var(--mono);font-size:11px;color:var(--mut);min-width:56px;text-align:right}
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+/* ================= TOOLBAR ================= */
+#toolbar{min-height:46px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.btn{height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;
+  font-family:var(--sans);font-size:12px;font-weight:600;color:var(--ink);background:#fff;
+  border:1px solid var(--line2);border-radius:5px;cursor:pointer;white-space:nowrap;
+  transition:background .12s,border-color .12s}
+.btn:hover{background:#f1f6fd;border-color:#9db9e0}
+.btn:active{transform:translateY(1px)}
+.btn svg{flex:none}
+.btn.primary{background:var(--blue);border-color:var(--blue-d);color:#fff;min-width:96px;justify-content:center}
+.btn.primary:hover{background:#0a51bd}
+.btn.primary.running{background:#24344c;border-color:#1a2739}
+.btn.primary.running:hover{background:#1c2a3e}
+.btn.icon{padding:0 8px}
+.tb-sep{width:1px;align-self:stretch;margin:2px 3px;background:var(--line2)}
+.tb-label{font-size:11px;color:var(--mut);font-weight:600;letter-spacing:.04em}
+.tb-hint{font-size:11px;color:var(--faint);font-family:var(--mono);white-space:nowrap}
+.tb-flex{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:5px;overflow:hidden;background:#fff}
+.seg button{height:28px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;border:none;
+  background:transparent;font-family:var(--sans);font-size:12px;font-weight:500;color:var(--mut);
+  cursor:pointer;border-right:1px solid var(--line);transition:background .12s}
+.seg button:last-child{border-right:none}
+.seg button:hover{background:#f3f7fc}
+.seg button.on{background:var(--blue-t);color:var(--blue-d);font-weight:600}
+.seg.mini button{height:22px;padding:0 8px;font-size:11px;font-family:var(--mono)}
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
+/* ================= WORKSPACE + SPLITTERS ================= */
+#workspace{
+  --schemPct:44%; --timePct:55%; --sideW:342px;
+  display:flex;padding:10px;height:calc(100vh - 118px);min-height:540px;
+}
+#mainCol{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+#schemPanel{flex:0 0 var(--schemPct);min-height:150px}
+#charts{flex:1 1 auto;min-height:170px;display:flex;min-width:0}
+#timePanel{flex:0 0 var(--timePct);min-width:210px}
+#frfPanel{flex:1 1 0;min-width:210px}
+#side{flex:0 0 var(--sideW);min-width:0;display:flex;flex-direction:column}
 
-        .container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 30px;
-            background: var(--card-bg);
-            padding: 30px;
-            border-radius: 16px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            border: 1px solid var(--border-color);
-            max-width: 1100px;
-            width: 100%;
-        }
+.splitter{flex:none;position:relative;z-index:4;background:transparent;touch-action:none}
+.splitter.h{height:10px;cursor:row-resize}
+.splitter.v{width:10px;cursor:col-resize}
+.splitter::before{content:'';position:absolute;background:var(--line);transition:background .12s}
+.splitter.h::before{left:0;right:0;top:50%;height:1px;transform:translateY(-.5px)}
+.splitter.v::before{top:0;bottom:0;left:50%;width:1px;transform:translateX(-.5px)}
+.splitter .grip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  background:#cfdae8;border-radius:3px;transition:background .12s,box-shadow .12s}
+.splitter.h .grip{width:44px;height:5px}
+.splitter.v .grip{width:5px;height:44px}
+.splitter .grip::after{content:'';position:absolute;inset:0;border-radius:3px;
+  background-image:radial-gradient(circle,#7d8ea6 1px,transparent 1.2px);background-size:6px 6px;background-position:center}
+.splitter.v .grip::after{background-size:6px 6px}
+.splitter:hover::before,.splitter.active::before,.splitter:focus-visible::before{background:var(--blue-b)}
+.splitter:hover .grip,.splitter:focus-visible .grip{background:var(--blue-b);box-shadow:0 0 0 3px rgba(11,92,214,.1)}
+.splitter.active .grip{background:var(--blue);box-shadow:0 0 0 4px rgba(11,92,214,.16)}
+.splitter.active .grip::after{background-image:radial-gradient(circle,#fff 1px,transparent 1.2px)}
+.splitter:focus-visible{outline:none}
 
-        .canvas-container {
-            flex: 1;
-            min-width: 400px;
-            position: relative;
-        }
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:var(--sh);
+  display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.panel-head{min-height:36px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:5px 12px;
+  background:linear-gradient(180deg,#fbfcfe,#f2f5f9);border-bottom:1px solid var(--line)}
+.ph-title{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#33415a;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.ph-title i{width:4px;height:14px;border-radius:2px;background:var(--blue);flex:none}
+.ph-title i.orange{background:var(--orange)} .ph-title i.teal{background:var(--teal)}
+.ph-flex{flex:1}
+.panel-body{flex:1;min-height:0;position:relative;background:#fff}
+#schemBody{background:linear-gradient(180deg,rgba(11,92,214,.022),rgba(11,92,214,0) 120px),#fdfefe}
+#schemSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas.chart{position:absolute;inset:0;width:100%;height:100%;display:block}
+#frfCanvas{cursor:crosshair;touch-action:none}
+#timeCanvas{touch-action:pan-y}
 
-        canvas {
-            width: 100%;
-            height: 550px;
-            background: radial-gradient(circle at center, #181c25 0%, #0b0d12 100%);
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            display: block;
-        }
+.ph-chips{display:flex;gap:6px;flex-wrap:wrap}
+.rchip{font-family:var(--mono);font-size:11px;display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);border-radius:4px;padding:3px 7px;background:#fff;color:var(--mut);white-space:nowrap}
+.rchip b{font-weight:600;min-width:52px;text-align:right}
+.rchip.orange b{color:var(--orange-ink)} .rchip.blue b{color:var(--blue-d)} .rchip.graph b{color:var(--graph)}
+.rchip i{width:7px;height:7px;border-radius:2px;flex:none}
+.rchip.orange i{background:var(--orange)} .rchip.blue i{background:var(--blue)} .rchip.graph i{background:var(--graph)}
+.ph-toggles{display:flex;gap:5px;flex-wrap:wrap}
+.chip-toggle{font-size:11px;font-weight:500;padding:3px 9px;border-radius:4px;border:1px solid var(--line);
+  background:#fff;color:var(--mut);cursor:pointer;transition:all .12s;font-family:var(--sans)}
+.chip-toggle:hover{border-color:#a9bcd6}
+.chip-toggle[aria-pressed="true"]{background:var(--blue-t);border-color:var(--blue-b);color:var(--blue-d);font-weight:600}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ink);
+  border:1px solid var(--line);background:#fff;border-radius:4px;padding:3px 7px;cursor:pointer;
+  font-family:var(--sans);transition:opacity .12s}
+.lg i{width:9px;height:9px;border-radius:2px;background:var(--c);flex:none}
+.lg b{font-family:var(--mono);font-weight:500;font-size:11px;color:var(--mut);min-width:44px;text-align:right}
+.lg:not(.on){opacity:.42}
+.lg:not(.on) i{background:transparent;border:1.5px solid var(--c)}
+.lg:hover{border-color:#a9bcd6}
+.head-select{height:24px;font-family:var(--mono);font-size:11px;border:1px solid var(--line2);
+  border-radius:4px;background:#fff;color:var(--ink);padding:0 4px;cursor:pointer}
+.head-lab{font-size:11px;color:var(--mut)}
+.chart-tip{position:absolute;z-index:6;pointer-events:none;display:none;background:#fff;
+  border:1px solid var(--line2);border-radius:5px;box-shadow:0 3px 10px rgba(22,32,46,.12);
+  padding:6px 9px;font-family:var(--mono);font-size:11px;line-height:1.65;white-space:nowrap}
+.chart-tip .tr{display:flex;justify-content:space-between;gap:14px}
+.chart-tip .tr i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:5px}
+.chart-tip .dim{color:var(--faint);font-size:10px}
+#schemWarn{position:absolute;top:10px;left:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.warn-chip{font-size:10.5px;font-weight:700;letter-spacing:.07em;padding:4px 9px;border-radius:4px;border:1px solid}
+.warn-chip.red{background:var(--red-t);border-color:#eeb3bc;color:var(--red);animation:blink 1s step-end infinite}
+.warn-chip.amber{background:var(--amber-t);border-color:#ecd39a;color:var(--amber)}
+@keyframes blink{50%{opacity:.55}}
+.flash{animation:flashOp .5s ease-in-out infinite}
+@keyframes flashOp{0%,100%{opacity:.08}50%{opacity:.24}}
 
-        .controls {
-            width: 300px;
-            display: flex;
-            flex-direction: column;
-            gap: 25px;
-        }
+/* ================= SIDE ================= */
+.side-scroll{height:100%;overflow-y:auto;padding:1px 4px 12px 1px}
+.preset-row{display:flex;align-items:center;gap:7px;margin-bottom:10px;background:var(--panel);
+  border:1px solid var(--line);border-radius:7px;padding:8px 10px;box-shadow:var(--sh)}
+.preset-row label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.preset-row select{flex:1;height:28px;font-family:var(--sans);font-size:12px;font-weight:500;
+  border:1px solid var(--line2);border-radius:5px;background:#fff;padding:0 6px;color:var(--ink);cursor:pointer;min-width:0}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:7px;margin-bottom:10px;box-shadow:var(--sh);overflow:hidden}
+.grp-head{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#33415a;
+  background:linear-gradient(180deg,#fbfcfe,#f2f5f9);border-bottom:1px solid var(--line)}
+.grp-head .gsym{font-family:var(--mono);font-weight:500;color:var(--faint);letter-spacing:0;text-transform:none}
+.prow{padding:8px 11px 9px;border-bottom:1px solid #eef2f7}
+.prow:last-child{border-bottom:none}
+.prow.disabled{opacity:.45}
+.prow-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.prow-top label{font-size:12px;font-weight:500;color:var(--ink)}
+.prow-top label i{font-style:italic;font-family:var(--mono);font-size:11px;color:var(--mut);margin-left:3px}
+.pnum{display:flex;align-items:center;gap:4px}
+.pnum input{width:64px;height:23px;font-family:var(--mono);font-size:12px;text-align:right;
+  border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);padding:0 5px}
+.pnum input:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 2px var(--blue-t)}
+.pnum em{font-style:normal;font-size:10px;color:var(--faint);min-width:34px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,var(--ac,#0b5cd6) 0 var(--p),#dbe2ec var(--p) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;
+  background:#fff;border:2.5px solid var(--ac,#0b5cd6);border-radius:4px;box-shadow:0 1px 2px rgba(22,32,46,.25);transition:box-shadow .12s}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(11,92,214,.14)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#dbe2ec}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--ac,#0b5cd6)}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;background:#fff;border:2.5px solid var(--ac,#0b5cd6);border-radius:4px}
+input[type=range]:disabled{cursor:not-allowed}
+.zeta-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;
+  border-top:1px dashed var(--line);font-size:11px;color:var(--mut)}
+.zeta-row .zb{display:flex;gap:4px}
+.zeta-row button{font-family:var(--mono);font-size:11px;padding:2px 8px;border:1px solid var(--line2);
+  border-radius:4px;background:#fff;color:var(--blue-d);cursor:pointer}
+.zeta-row button:hover{background:var(--blue-t);border-color:var(--blue-b)}
+.nf-row{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid #eef2f7}
+.nf-dot{width:8px;height:8px;border-radius:2px;flex:none}
+.nf-dot.blue{background:var(--blue)} .nf-dot.orange{background:var(--orange)}
+.nf-lab{flex:1;font-size:11.5px;color:var(--mut);line-height:1.25}
+.nf-row b{font-family:var(--mono);font-size:16px;font-weight:600}
+.nf-row.blue b{color:var(--blue-d)} .nf-row.orange b{color:var(--orange-ink)}
+.nf-u{font-size:10px;color:var(--faint)}
+.nf-go{width:24px;height:22px;border:1px solid var(--line2);border-radius:4px;background:#fff;
+  color:var(--blue-d);font-weight:700;cursor:pointer;font-size:12px;line-height:1}
+.nf-go:hover{background:var(--blue-t);border-color:var(--blue-b)}
+.nf-sub{display:flex;justify-content:space-between;align-items:center;padding:6px 11px;font-size:11.5px;color:var(--mut)}
+.nf-sub b{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.nf-sub.small{font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);font-family:var(--mono)}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:7px 11px 4px;font-size:11.5px;color:var(--mut)}
+.mrow b{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.mrow b em{font-style:normal;font-size:10.5px;color:var(--teal-ink);font-weight:500}
+.mbar{height:6px;margin:2px 11px 6px;background:#e8edf3;border-radius:3px;position:relative;overflow:hidden}
+.mbar>div{height:100%;width:0%;background:var(--green);border-radius:3px;transition:width .25s,background .25s}
+.mbar i{position:absolute;top:0;bottom:0;width:1px;background:rgba(22,32,46,.25)}
+.mbar i.t1{left:20%} .mbar i.t2{left:48%}
+.gauge-h{height:10px;margin:2px 11px 3px;border-radius:4px;position:relative;
+  background:linear-gradient(90deg,var(--red-t) 0 8%,var(--amber-t) 8% 22%,var(--teal-t) 22% 78%,var(--amber-t) 78% 92%,var(--red-t) 92%);
+  border:1px solid var(--line)}
+.gauge-h .center{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(22,32,46,.3)}
+#mTravNeedle{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:var(--blue);left:50%;transform:translateX(-50%);transition:left .12s}
+#mTravPeak{position:absolute;top:0;bottom:0;width:2px;background:var(--red);left:50%;opacity:.7}
+.gauge-lab{display:flex;justify-content:space-between;padding:0 11px 7px;font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+#mContactDot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+.side-note{font-size:10.5px;color:var(--faint);line-height:1.5;padding:2px 4px}
 
-        h3 {
-            font-weight: 600;
-            font-size: 1.2rem;
-            margin-bottom: 15px;
-            color: var(--text-main);
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
-        }
+/* ================= STATUS BAR ================= */
+#statusbar{height:26px;display:flex;align-items:center;padding:0 12px;overflow:hidden;
+  background:linear-gradient(180deg,#f6f8fb,#eef2f7);border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:11px;color:var(--mut);white-space:nowrap}
+.sb-chip{font-weight:600;font-size:10px;letter-spacing:.08em;padding:2px 8px;border-radius:3px;margin-right:10px}
+.sb-chip.run{background:var(--green-t);color:var(--green)}
+.sb-chip.stop{background:#e6eaf0;color:#68788e}
+.sb-seg{padding:0 10px;border-right:1px solid var(--line);height:16px;display:inline-flex;align-items:center}
+.sb-seg.dim{color:var(--faint);border-right:none;border-left:1px solid var(--line)}
+.sb-flex{flex:1}
+#sbWarn{display:inline-flex;gap:6px;padding-left:10px}
+#sbWarn .warn-chip{padding:1px 7px;font-size:9.5px;animation:none}
 
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+/* ================= TOASTS ================= */
+#toasts{position:fixed;right:14px;bottom:36px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.toast{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line2);
+  border-left:4px solid var(--blue);border-radius:6px;box-shadow:0 6px 20px rgba(22,32,46,.16);
+  padding:9px 13px;font-size:12px;font-weight:500;animation:tin .25s ease}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.toast.ok{border-left-color:var(--green)} .toast.ok i{background:var(--green)}
+.toast.warn{border-left-color:var(--amber)} .toast.warn i{background:var(--amber)}
+.toast.err{border-left-color:var(--red)} .toast.err i{background:var(--red)}
+.toast.out{opacity:0;transform:translateX(12px);transition:all .3s}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ledDot.run,.warn-chip.red,.flash,.toast{animation:none}}
 
-        .control-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            font-weight: 300;
-        }
-
-        .control-value {
-            font-family: 'JetBrains Mono', monospace;
-            color: var(--accent-blue);
-            font-weight: 700;
-        }
-
-        input[type="range"] {
-            -webkit-appearance: none;
-            width: 100%;
-            height: 6px;
-            background: var(--bg-color);
-            border-radius: 3px;
-            outline: none;
-            border: 1px solid var(--border-color);
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            background: var(--accent-blue);
-            border-radius: 50%;
-            cursor: pointer;
-            box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
-            transition: transform 0.1s;
-        }
-
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
-
-        .info-panel {
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            background: rgba(255,255,255,0.03);
-        }
-
-        .info-m2 { border-left: 3px solid var(--accent-blue); }
-        .info-m1 { border-left: 3px solid var(--accent-orange); }
-
-        .info-title { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; }
-        .info-val { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; }
-        .info-m2 .info-val { color: var(--accent-blue); }
-        .info-m1 .info-val { color: var(--accent-orange); }
-
-        .data-readout {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            background: rgba(0,0,0,0.6);
-            padding: 10px;
-            border-radius: 8px;
-            backdrop-filter: blur(4px);
-            line-height: 1.5;
-        }
-    </style>
+/* ================= RESPONSIVE ================= */
+@media (max-width:1180px){
+  body{overflow:auto}
+  #workspace{display:flex;flex-direction:column;height:auto;min-height:0}
+  #mainCol{display:flex;flex-direction:column}
+  .splitter{display:none}
+  #schemPanel{flex:none;height:400px;margin-bottom:10px}
+  #charts{display:flex;flex-direction:column;min-height:0}
+  #timePanel,#frfPanel{flex:none;height:300px;min-width:0}
+  #timePanel{margin-bottom:10px}
+  #side{flex:none;width:auto;margin-top:10px}
+  .side-scroll{height:auto;overflow:visible;padding-right:1px}
+  #paramsRoot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #paramsRoot .grp{margin-bottom:0}
+  .side-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .side-cols .grp{margin-bottom:0}
+  .tb-hint{display:none}
+}
+@media (min-width:1181px){.side-cols{display:block}.side-cols .grp{margin-bottom:10px}}
+@media (max-width:680px){
+  #paramsRoot,.side-cols{grid-template-columns:1fr}
+  #schemPanel{height:340px}
+  #timePanel,#frfPanel{height:260px}
+  .app-name span,.doc-chip,.fps-chip{display:none}
+  #toolbar{gap:6px}
+  .ph-chips{order:3;width:100%}
+  .sb-seg.dim{display:none}
+  #statusbar{overflow-x:auto}
+}
+@media (max-height:660px) and (min-width:1181px){body{overflow-y:auto}}
+</style>
 </head>
 <body>
 
-<div class="container">
-    <div class="canvas-container">
-        <h3 style="position: absolute; top: 20px; left: 20px; margin:0; border:none; z-index: 10; background: rgba(0,0,0,0.6); padding: 5px 10px; border-radius: 5px;">Колебания двухмассовой системы</h3>
-        <canvas id="animationCanvas"></canvas>
-        <div class="data-readout">
-            <div>z1 (колесо): <span id="readZ1" style="color:var(--accent-orange)">0.00</span> мм</div>
-            <div>z2 (кузов):  <span id="readZ2" style="color:var(--accent-blue)">0.00</span> мм</div>
-            <div>q (дорога):  <span id="readQ" style="color:var(--text-main)">0.00</span> мм</div>
-        </div>
-    </div>
-    
-    <div class="controls">
-        <div>
-            <h3>Управление</h3>
-            
-            <div class="control-group" style="margin-bottom: 20px;">
-                <div class="control-label">
-                    <span>Частота возмущения (Гц)</span>
-                    <span class="control-value" id="freqVal">1.00</span>
-                </div>
-                <input type="range" id="freqSlider" min="0.1" max="20" step="0.01" value="1.0">
-            </div>
+<header id="titlebar">
+  <div class="logo" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5v2l4 1.2-8 2.4 8 2.4-8 2.4 4 1.2v2" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="app-name">
+    <b>QUARTER<em>CAR</em> LAB</b>
+    <span>Динамика подвески · четверть автомобиля · 2-DOF</span>
+  </div>
+  <span class="doc-chip">модель: quarter_car_2dof.sim</span>
+  <div class="right">
+    <span class="led-wrap"><span id="ledDot" class="run"></span><span id="ledText">РАБОТА</span></span>
+    <span class="t-chip" id="tRead">t = 0.00 с</span>
+    <span class="fps-chip" id="fpsRead">60 FPS</span>
+  </div>
+</header>
 
-            <div class="control-group">
-                <div class="control-label">
-                    <span>Скорость анимации (x)</span>
-                    <span class="control-value" id="speedVal" style="color: #ff4757;">1.0</span>
-                </div>
-                <input type="range" id="speedSlider" min="0.1" max="5" step="0.1" value="1.0" style="accent-color: #ff4757;">
-            </div>
-        </div>
-
-        <div>
-            <h3>Собственные частоты</h3>
-            <div class="info-panel info-m2" style="margin-bottom: 10px;">
-                <span class="info-title">Подрессор. масса (Кузов)</span>
-                <span class="info-val"><span id="fn2"></span> Гц</span>
-            </div>
-            <div class="info-panel info-m1">
-                <span class="info-title">Неподрессор. масса (Колесо)</span>
-                <span class="info-val"><span id="fn1"></span> Гц</span>
-            </div>
-        </div>
-    </div>
+<div id="toolbar">
+  <button id="btnRun" class="btn primary running" title="Пуск / пауза (Пробел)">
+    <svg id="runIcoPause" width="13" height="13" viewBox="0 0 14 14"><rect x="3" y="2.5" width="3" height="9" rx="1" fill="currentColor"/><rect x="8.5" y="2.5" width="3" height="9" rx="1" fill="currentColor"/></svg>
+    <svg id="runIcoPlay" width="13" height="13" viewBox="0 0 14 14" style="display:none"><path d="M4 2.5v9l8-4.5z" fill="currentColor"/></svg>
+    <span id="runLabel">Пауза</span>
+  </button>
+  <button id="btnReset" class="btn" title="Сброс состояния, t = 0 (R)">
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12.3 7A5.3 5.3 0 1 1 7 1.7c1.9 0 3.5 1 4.4 2.4M11.8 1v3.2H8.6"/></svg>
+    Сброс
+  </button>
+  <div class="tb-sep"></div>
+  <span class="tb-label">Возмущение:</span>
+  <div class="seg" id="modeSeg" role="group" aria-label="Тип возмущения">
+    <button data-mode="sine" class="on" title="Гармоническое возмущение q = A·sin(2πft)">
+      <svg width="17" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5Q3 1 5 5T9 5T13 5T17 5"/></svg>Гармоника</button>
+    <button data-mode="step" title="Ступенька высотой A при t = 1 с">
+      <svg width="17" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8H8V2H17"/></svg>Ступенька</button>
+    <button data-mode="impulse" title="Полусинусоидальный импульс 0.25 с, период 4 с">
+      <svg width="17" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8H6C7 8 8 1 9.5 1S12 8 13 8H17"/></svg>Импульс</button>
+  </div>
+  <div class="tb-sep"></div>
+  <span class="tb-label">Экспорт:</span>
+  <button id="btnCSV" class="btn" title="Экспорт буфера осциллограммы в CSV">
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 1.5h5.5l3 3v8H3z"/><path d="M8.5 1.5v3h3M5 7.5h4M5 10h4"/></svg>CSV</button>
+  <button id="btnPNG" class="btn" title="Экспорт отчёта (графики + параметры) в PNG">
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.5" y="3.5" width="11" height="8.5" rx="1.5"/><circle cx="7" cy="7.7" r="2.3"/><path d="M4.5 3.5l1-1.7h3l1 1.7"/></svg>PNG</button>
+  <div class="tb-sep"></div>
+  <button id="btnLayout" class="btn" title="Сбросить границы панелей (L)">
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="11" height="11" rx="1.5"/><path d="M1.5 7h11M8 7v5"/></svg>
+    Компоновка
+  </button>
+  <div class="tb-flex"></div>
+  <span class="tb-hint">Пробел — пуск/пауза · R — сброс · L — компоновка · 1–4 — пресеты</span>
 </div>
 
+<main id="workspace">
+  <div id="mainCol">
+
+    <section class="panel" id="schemPanel">
+      <div class="panel-head">
+        <span class="ph-title"><i></i>Схема модели · 2-DOF</span>
+        <div class="ph-chips">
+          <span class="rchip orange"><i></i>z₁ · колесо <b id="chipZ1">+0.0</b> мм</span>
+          <span class="rchip blue"><i></i>z₂ · кузов <b id="chipZ2">+0.0</b> мм</span>
+          <span class="rchip graph"><i></i>q · дорога <b id="chipQ">+0.0</b> мм</span>
+        </div>
+        <div class="ph-flex"></div>
+        <div class="ph-toggles">
+          <button class="chip-toggle" id="tgGrid" aria-pressed="true">Сетка</button>
+          <button class="chip-toggle" id="tgGhost" aria-pressed="true">Контур равновесия</button>
+          <button class="chip-toggle" id="tgForce" aria-pressed="false">Векторы сил</button>
+          <button class="chip-toggle" id="tgDims" aria-pressed="true">Размеры</button>
+        </div>
+      </div>
+      <div class="panel-body" id="schemBody">
+        <svg id="schemSvg" role="img" aria-label="Схема двухмассовой модели: прямоугольники масс, пружины и демпферы, окружность колеса, дорога"></svg>
+        <div id="schemWarn"></div>
+      </div>
+    </section>
+
+    <div class="splitter h" id="splitH" role="separator" aria-orientation="horizontal" aria-label="Граница схемы и графиков"
+         aria-valuemin="18" aria-valuemax="82" aria-valuenow="44" tabindex="0"
+         title="Перетащите, чтобы изменить высоту схемы · двойной клик — сброс"><span class="grip"></span></div>
+
+    <div id="charts">
+      <section class="panel" id="timePanel">
+        <div class="panel-head">
+          <span class="ph-title"><i class="teal"></i>Перемещения · z(t)</span>
+          <button class="lg on" data-ch="q" style="--c:#55637a" title="Дорога q(t)"><i></i>q<b id="lvQ">+0.0</b></button>
+          <button class="lg on" data-ch="z1" style="--c:#e05e00" title="Колесо z₁(t)"><i></i>z₁<b id="lvZ1">+0.0</b></button>
+          <button class="lg on" data-ch="z2" style="--c:#0b5cd6" title="Кузов z₂(t)"><i></i>z₂<b id="lvZ2">+0.0</b></button>
+          <button class="lg on" data-ch="dz" style="--c:#0c8a6a" title="Ход подвески Δz = z₂ − z₁"><i></i>Δz<b id="lvDz">+0.0</b></button>
+          <div class="ph-flex"></div>
+          <span class="head-lab">Окно</span>
+          <select class="head-select" id="winSel" aria-label="Окно осциллограммы">
+            <option value="4">4 с</option><option value="8" selected>8 с</option><option value="16">16 с</option>
+          </select>
+        </div>
+        <div class="panel-body" id="timeBody">
+          <canvas class="chart" id="timeCanvas" role="img" aria-label="Осциллограмма перемещений q, z1, z2 во времени"></canvas>
+          <div class="chart-tip" id="timeTip"></div>
+        </div>
+      </section>
+
+      <div class="splitter v" id="splitV" role="separator" aria-orientation="vertical" aria-label="Граница графиков"
+           aria-valuemin="20" aria-valuemax="80" aria-valuenow="55" tabindex="0"
+           title="Перетащите, чтобы изменить ширину графиков · двойной клик — сброс"><span class="grip"></span></div>
+
+      <section class="panel" id="frfPanel">
+        <div class="panel-head">
+          <span class="ph-title"><i class="orange"></i>АЧХ · |H(f)|</span>
+          <button class="lg on" data-fch="h2" style="--c:#0b5cd6" title="Передача дорога → кузов"><i></i>z₂/q<b id="lh2">1.00</b></button>
+          <button class="lg on" data-fch="h1" style="--c:#e05e00" title="Передача дорога → колесо"><i></i>z₁/q<b id="lh1">1.00</b></button>
+          <button class="lg on" data-fch="ht" style="--c:#0c8a6a" title="Передача дорога → ход подвески"><i></i>Δz/q<b id="lht">0.00</b></button>
+          <div class="ph-flex"></div>
+          <div class="seg mini" id="segY"><button data-y="dB" class="on">дБ</button><button data-y="lin">разы</button></div>
+          <div class="seg mini" id="segX"><button data-x="log" class="on">log</button><button data-x="lin">лин</button></div>
+        </div>
+        <div class="panel-body" id="frfBody">
+          <canvas class="chart" id="frfCanvas" role="img" aria-label="АЧХ: клик или перетаскивание задаёт частоту возмущения"></canvas>
+          <div class="chart-tip" id="frfTip"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="splitter v" id="splitSide" role="separator" aria-orientation="vertical" aria-label="Граница панели параметров"
+       aria-valuemin="280" aria-valuemax="560" aria-valuenow="342" tabindex="0"
+       title="Перетащите, чтобы изменить ширину панели параметров · двойной клик — сброс"><span class="grip"></span></div>
+
+  <aside id="side">
+    <div class="side-scroll">
+      <div class="preset-row">
+        <label for="presetSel">Пресет</label>
+        <select id="presetSel">
+          <option value="comfort">Комфорт</option>
+          <option value="standard" selected>Стандарт</option>
+          <option value="sport">Спорт</option>
+          <option value="offroad">Внедорожный</option>
+          <option value="custom" disabled>Пользовательская</option>
+        </select>
+        <button id="btnDefaults" class="btn icon" title="Сбросить параметры к базовым">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12.3 7A5.3 5.3 0 1 1 7 1.7c1.9 0 3.5 1 4.4 2.4M11.8 1v3.2H8.6"/></svg>
+        </button>
+      </div>
+
+      <div id="paramsRoot"></div>
+
+      <div class="side-cols">
+        <section class="grp">
+          <header class="grp-head"><span>Собственные частоты</span><span class="gsym">√λ(K,M)</span></header>
+          <div class="nf-row blue">
+            <span class="nf-dot blue"></span>
+            <span class="nf-lab">Подрессоренная масса<br>(кузов) · f₀₁</span>
+            <b id="nfBody">1.24</b><span class="nf-u">Гц</span>
+            <button class="nf-go" id="btnGoBody" title="Возбудить на частоте кузова">→</button>
+          </div>
+          <div class="nf-row orange">
+            <span class="nf-dot orange"></span>
+            <span class="nf-lab">Неподрессоренная масса<br>(колесо) · f₀₂</span>
+            <b id="nfWheel">11.6</b><span class="nf-u">Гц</span>
+            <button class="nf-go" id="btnGoWheel" title="Возбудить на частоте колеса">→</button>
+          </div>
+          <div class="nf-sub"><span>Относительное демпфирование ζ₂</span><b id="zetaVal">0.28</b></div>
+          <div class="nf-sub small" id="staticInfo">—</div>
+        </section>
+
+        <section class="grp">
+          <header class="grp-head"><span>Показатели</span><span class="gsym">окно анализа</span></header>
+          <div class="mrow"><span>RMS a₂ (кузов)</span><b id="mRmsA">0.00 м/с²</b></div>
+          <div class="mbar"><div id="mRmsAfill"></div><i class="t1"></i><i class="t2"></i></div>
+          <div class="mrow"><span>RMS z₂ (кузов)</span><b id="mRmsZ">0.0 мм</b></div>
+          <div class="mrow"><span>Ход подвески Δz</span><b id="mTravelVal">+0.0 мм</b></div>
+          <div class="gauge-h"><span class="center"></span><i id="mTravNeedle"></i><i id="mTravPeak"></i></div>
+          <div class="gauge-lab"><span>−80</span><span>0</span><span>+80 мм</span></div>
+          <div class="mrow"><span>Запас контакта шины</span><b><i id="mContactDot"></i><span id="mContactVal">17.8 мм</span></b></div>
+          <div class="mrow"><span>|H₂| при f</span><b><span id="mH2">1.00×</span><em id="mH2meas"></em></b></div>
+        </section>
+      </div>
+
+      <p class="side-note">Линейная модель · колебания относительно статического равновесия · ход подвески ограничен ±80 мм (отбойники), отрыв колеса — при исчерпании статической просадки шины. Границы панелей перетаскиваются мышью.</p>
+    </div>
+  </aside>
+</main>
+
+<footer id="statusbar">
+  <span id="sbState" class="sb-chip run">РАБОТА</span>
+  <span class="sb-seg">RK4 · Δt = 0.5 мс · 2 кГц</span>
+  <span class="sb-seg" id="sbMode">Режим: Гармоника</span>
+  <span class="sb-seg" id="sbZeta">ζ₂ = 0.28</span>
+  <span class="sb-seg" id="sbLayout">Компоновка: 44 / 55 / 342</span>
+  <span id="sbWarn"></span>
+  <span class="sb-flex"></span>
+  <span class="sb-seg dim">АЧХ: клик — задать f</span>
+  <span class="sb-seg dim">Границы: перетаскивание · 2× клик — сброс</span>
+</footer>
+
+<div id="toasts" role="status" aria-live="polite"></div>
+
 <script>
-    // --- Параметры системы ---
-    const m2 = 350;    // Подрессоренная масса (кузов), кг
-    const m1 = 45;     // Неподрессоренная масса (колесо), кг
-    const k2 = 20000;  // Жесткость подвески, Н/м
-    const c2 = 1500;   // Демпфирование амортизатора, Н*с/м
-    const k1 = 200000; // Жесткость шины, Н/м
-    const c1 = 100;    // Демпфирование шины, Н*с/м
-    const road_amp = 0.005; // Амплитуда неровностей дороги (5 мм)
-    
-    // Расчет собственных частот
-    const fn2 = Math.sqrt(k2/m2) / (2*Math.PI);
-    const fn1 = Math.sqrt((k1+k2)/m1) / (2*Math.PI);
-    document.getElementById('fn2').textContent = fn2.toFixed(2);
-    document.getElementById('fn1').textContent = fn1.toFixed(2);
+'use strict';
+/* ================================================================
+   QuarterCar Lab — 2-DOF quarter-car suspension workbench
+   ================================================================ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const sfmt=(v,d=1)=>(v<0?'−':'+')+Math.abs(v).toFixed(d);
+const TAU=Math.PI*2;
 
-    // --- Настройка Canvas ---
-    const canvas = document.getElementById('animationCanvas');
-    const ctx = canvas.getContext('2d');
-    
-    function resizeCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width * window.devicePixelRatio;
-        canvas.height = rect.height * window.devicePixelRatio;
-        ctx.setTransform(1, 0, 0, 1, 0, 0); // Сброс трансформации
-        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+/* ---------------- parameters ---------------- */
+const P={m2:320,m1:42,k2:22000,c2:1500,k1:200000,c1:120,f:1.0,A:10,speed:1.0,mode:'sine'};
+const PRESETS={
+  comfort:{m2:360,m1:40,k2:16000,c2:1250,k1:180000,c1:100},
+  standard:{m2:320,m1:42,k2:22000,c2:1500,k1:200000,c1:120},
+  sport:{m2:300,m1:38,k2:32000,c2:2600,k1:220000,c1:150},
+  offroad:{m2:380,m1:55,k2:18000,c2:1100,k1:160000,c1:80}
+};
+const PRESET_KEYS=['comfort','standard','sport','offroad'];
+const MODE_NAMES={sine:'Гармоника',step:'Ступенька',impulse:'Импульсы'};
+const GROUPS=[
+  {title:'Возмущение',sym:'q(t)',ac:'#55637a',items:[
+    {key:'f',label:'Частота возмущения',sym:'f',unit:'Гц',min:0.1,max:25,step:0.05,digits:2},
+    {key:'A',label:'Амплитуда дороги',sym:'A',unit:'мм',min:1,max:40,step:0.5,digits:1},
+    {key:'speed',label:'Скорость анимации',sym:'×',unit:'×',min:0.1,max:3,step:0.1,digits:1}]},
+  {title:'Подвеска',sym:'k₂ · c₂',ac:'#0b5cd6',extra:'zeta',items:[
+    {key:'k2',label:'Жёсткость пружины',sym:'k₂',unit:'кН/м',min:8,max:60,step:0.5,digits:1,scale:1000},
+    {key:'c2',label:'Демпфирование',sym:'c₂',unit:'Н·с/м',min:200,max:4500,step:25,digits:0}]},
+  {title:'Шина',sym:'k₁ · c₁',ac:'#e05e00',items:[
+    {key:'k1',label:'Жёсткость шины',sym:'k₁',unit:'кН/м',min:80,max:350,step:5,digits:0,scale:1000},
+    {key:'c1',label:'Демпфирование шины',sym:'c₁',unit:'Н·с/м',min:0,max:600,step:10,digits:0}]},
+  {title:'Массы',sym:'m₂ · m₁',ac:'#3a475c',items:[
+    {key:'m2',label:'Подрессоренная (кузов)',sym:'m₂',unit:'кг',min:150,max:600,step:5,digits:0},
+    {key:'m1',label:'Неподрессоренная (колесо)',sym:'m₁',unit:'кг',min:20,max:90,step:1,digits:0}]}
+];
+const ITEMS={}; GROUPS.forEach(g=>g.items.forEach(it=>ITEMS[it.key]=it));
+const paramRefs={};
 
-    // Логические размеры осей (расширены вниз для предотвращения выхода за границы)
-    const axisWidth = 2;      // X от -1 до 1
-    const axisHeight = 1.2;   // Общая высота (от -0.2 до 1.0)
-    const axisYMin = -0.2;    // Сдвиг начала координат вниз
-
-    function toPixel(x, y) {
-        const w = canvas.width / window.devicePixelRatio;
-        const h = canvas.height / window.devicePixelRatio;
-        const px = (x + 1) / axisWidth * w;
-        const py = h - ((y - axisYMin) / axisHeight) * h;
-        return [px, py];
-    }
-
-    // --- Начальные условия и параметры расчета ---
-    let X = [0, 0, 0, 0]; // [z1, dz1, z2, dz2]
-    let t = 0;
-    const dt = 0.002; // Шаг интегрирования
-
-    // Базовые высоты в статике
-    const H1 = 0.2;  // База колеса
-    const H2 = 0.6;  // База кузова
-    
-    // Визуальное усиление (подобрано так, чтобы колебания не выходили за экран)
-    const vis_gain = 15; 
-
-    // UI элементы
-    const freqSlider = document.getElementById('freqSlider');
-    const speedSlider = document.getElementById('speedSlider');
-    const freqValSpan = document.getElementById('freqVal');
-    const speedValSpan = document.getElementById('speedVal');
-    
-    let f_exc = parseFloat(freqSlider.value);
-    let speed = parseFloat(speedSlider.value);
-
-    freqSlider.addEventListener('input', function() {
-        f_exc = parseFloat(this.value);
-        freqValSpan.textContent = f_exc.toFixed(2);
+function buildParams(){
+  const root=$('#paramsRoot');
+  GROUPS.forEach(g=>{
+    const sec=document.createElement('section');
+    sec.className='grp'; sec.style.setProperty('--ac',g.ac);
+    let html=`<header class="grp-head"><span>${g.title}</span><span class="gsym">${g.sym}</span></header>`;
+    g.items.forEach(it=>{
+      html+=`<div class="prow" id="prow_${it.key}">
+        <div class="prow-top">
+          <label for="r_${it.key}">${it.label}<i>${it.sym}</i></label>
+          <span class="pnum"><input id="n_${it.key}" type="text" inputmode="decimal" aria-label="${it.label}, ${it.unit}"><em>${it.unit}</em></span>
+        </div>
+        <input type="range" id="r_${it.key}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${it.label}">
+      </div>`;
     });
-
-    speedSlider.addEventListener('input', function() {
-        speed = parseFloat(this.value);
-        speedValSpan.textContent = speed.toFixed(1);
+    if(g.extra==='zeta'){
+      html+=`<div class="zeta-row"><span>ζ₂ = c₂ / 2√(k₂·m₂) →</span>
+        <span class="zb"><button data-z="0.2">0.20</button><button data-z="0.5">0.50</button><button data-z="1">1.00</button></span></div>`;
+    }
+    sec.innerHTML=html; root.appendChild(sec);
+    g.items.forEach(it=>{
+      const range=sec.querySelector('#r_'+it.key), num=sec.querySelector('#n_'+it.key);
+      paramRefs[it.key]={range,num,it,row:sec.querySelector('#prow_'+it.key)};
+      range.addEventListener('input',()=>{setParam(it.key,parseFloat(range.value));markCustom();});
+      num.addEventListener('change',()=>{
+        let v=parseFloat(String(num.value).replace(',','.'));
+        if(!isFinite(v)) v=P[it.key]/(it.scale||1);
+        setParam(it.key,clamp(v,it.min,it.max)); markCustom();
+      });
+      num.addEventListener('keydown',e=>{if(e.key==='Enter')num.blur();});
     });
+  });
+  $$('.zeta-row button').forEach(b=>b.addEventListener('click',()=>{
+    const z=parseFloat(b.dataset.z);
+    const c2=clamp(Math.round(z*2*Math.sqrt(P.k2*P.m2)/25)*25,200,4500);
+    setParam('c2',c2); markCustom();
+    toast(`Демпфирование: ζ₂ ≈ ${z.toFixed(2)} → c₂ = ${c2} Н·с/м`,'info');
+  }));
+}
+function syncParam(key){
+  const r=paramRefs[key]; if(!r)return;
+  const it=r.it, v=P[key]/(it.scale||1);
+  r.range.value=v; r.num.value=v.toFixed(it.digits);
+  r.range.style.setProperty('--p',((v-it.min)/(it.max-it.min)*100).toFixed(2)+'%');
+}
+function syncAllParams(){Object.keys(paramRefs).forEach(syncParam);}
+function setParam(key,dispVal){
+  const it=ITEMS[key];
+  P[key]=dispVal*(it.scale||1);
+  syncParam(key); onParamsChanged();
+}
+function markCustom(){ $('#presetSel').value='custom'; }
+function applyPreset(name,silent){
+  Object.assign(P,PRESETS[name]);
+  syncAllParams(); onParamsChanged();
+  $('#presetSel').value=name;
+  if(!silent) toast('Пресет «'+$('#presetSel').selectedOptions[0].textContent+'» применён','ok');
+}
 
-    // --- Физика ---
-    function getDerivatives(X, q, dq) {
-        const z1 = X[0], dz1 = X[1], z2 = X[2], dz2 = X[3];
-        const F_susp = k2*(z2 - z1) + c2*(dz2 - dz1);
-        const F_tire = k1*(z1 - q) + c1*(dz1 - dq);
-        const ddz1 = (F_susp - F_tire) / m1;
-        const ddz2 = -F_susp / m2;
-        return [dz1, ddz1, dz2, ddz2];
+/* ---------------- physics ---------------- */
+const DT=0.0005, SDT=0.002;
+let st=[0,0,0,0];            // [z1, v1, z2, v2] (SI)
+let simT=0, phase=0, acc=0, stepN=0, changedAt=0, running=true;
+
+function roadAt(tau){
+  const Am=P.A/1000;
+  if(P.mode==='sine'){
+    const w=TAU*P.f, ph=phase+w*tau;
+    return {q:Am*Math.sin(ph), qd:Am*w*Math.cos(ph)};
+  }
+  const t=simT+tau;
+  if(P.mode==='step') return {q:t>=1?Am:0, qd:0};
+  const tt=t-1;
+  if(tt<0) return {q:0,qd:0};
+  const c=tt%4;
+  if(c<0.25){const w=Math.PI/0.25; return {q:Am*Math.sin(w*c), qd:Am*w*Math.cos(w*c)};}
+  return {q:0,qd:0};
+}
+function deriv(y,tau){
+  const r=roadAt(tau);
+  const dz=y[2]-y[0], dv=y[3]-y[1];
+  const Fs=P.k2*dz+P.c2*dv;
+  const a1=(Fs-P.k1*(y[0]-r.q)-P.c1*(y[1]-r.qd))/P.m1;
+  return [y[1],a1,y[3],-Fs/P.m2];
+}
+function rk4(){
+  const h=DT,y=st;
+  const k1=deriv(y,0);
+  const y2=[y[0]+k1[0]*h/2,y[1]+k1[1]*h/2,y[2]+k1[2]*h/2,y[3]+k1[3]*h/2];
+  const k2=deriv(y2,h/2);
+  const y3=[y[0]+k2[0]*h/2,y[1]+k2[1]*h/2,y[2]+k2[2]*h/2,y[3]+k2[3]*h/2];
+  const k3=deriv(y3,h/2);
+  const y4=[y[0]+k3[0]*h,y[1]+k3[1]*h,y[2]+k3[2]*h,y[3]+k3[3]*h];
+  const k4=deriv(y4,h);
+  for(let i=0;i<4;i++) st[i]=y[i]+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]);
+  if(P.mode==='sine') phase=(phase+TAU*P.f*h)%TAU;
+  simT+=h;
+}
+function integrate(rdt){
+  acc=Math.min(acc+rdt*P.speed,0.12);
+  while(acc>=DT){
+    rk4(); acc-=DT; stepN++;
+    if(stepN%4===0){
+      const r=roadAt(0);
+      const a2=-(P.k2*(st[2]-st[0])+P.c2*(st[3]-st[1]))/P.m2;
+      push(simT,r.q*1000,st[0]*1000,st[2]*1000,a2);
     }
+  }
+}
+function resetSim(){
+  st=[0,0,0,0]; simT=0; phase=0; acc=0; stepN=0; changedAt=0;
+  buf.head=0; buf.count=0; MEAS.valid=false;
+  push(0,roadAt(0).q*1000,0,0,0);
+}
 
-    function addVec(v1, v2, scale) {
-        return v1.map((v, i) => v + v2[i] * scale);
+/* ---------------- ring buffer ---------------- */
+const CAP=16384;
+const buf={t:new Float32Array(CAP),q:new Float32Array(CAP),z1:new Float32Array(CAP),
+           z2:new Float32Array(CAP),a2:new Float32Array(CAP),head:0,count:0};
+function push(t,q,z1,z2,a2){
+  const i=buf.head;
+  buf.t[i]=t;buf.q[i]=q;buf.z1[i]=z1;buf.z2[i]=z2;buf.a2[i]=a2;
+  buf.head=(i+1)%CAP; if(buf.count<CAP)buf.count++;
+}
+const idx=k=>(buf.head-buf.count+k+CAP)%CAP;
+
+/* ---------------- frequency response ---------------- */
+function computeH(f){
+  const w=TAU*f;
+  const A1r=P.k1+P.k2-P.m1*w*w, A1i=(P.c1+P.c2)*w;
+  const A2r=P.k2-P.m2*w*w,      A2i=P.c2*w;
+  const denR=A1r*A2r-A1i*A2i-(P.k2*P.k2-A2i*A2i);
+  const denI=A1r*A2i+A1i*A2r-2*P.k2*A2i;
+  const den=Math.hypot(denR,denI)||1e-12;
+  const D1=Math.hypot(P.k1,P.c1*w);
+  return [D1*Math.hypot(A2r,A2i)/den, D1*Math.hypot(P.k2,A2i)/den, D1*P.m2*w*w/den];
+}
+const FR={n:361,f:new Float64Array(361),h1:new Float64Array(361),h2:new Float64Array(361),ht:new Float64Array(361),
+          peak1:{f:1,v:1},peak2:{f:1,v:1},yminDB:-30,ymaxDB:20,maxLin:4};
+let NF={lo:1.2,hi:11.6,zeta:0.28,stS:140,stT:18}, curH=[1,1,0];
+
+function recomputeDerived(){
+  const B=(P.k1+P.k2)*P.m2+P.k2*P.m1;
+  const disc=Math.sqrt(Math.max(0,B*B-4*P.m1*P.m2*P.k1*P.k2));
+  NF.lo=Math.sqrt((B-disc)/(2*P.m1*P.m2))/TAU;
+  NF.hi=Math.sqrt((B+disc)/(2*P.m1*P.m2))/TAU;
+  NF.zeta=P.c2/(2*Math.sqrt(P.k2*P.m2));
+  NF.stS=P.m2*9.81/P.k2*1000; NF.stT=(P.m1+P.m2)*9.81/P.k1*1000;
+  let mn=1e9,mx=-1e9,ml=0;
+  FR.peak1={f:1,v:0}; FR.peak2={f:1,v:0};
+  for(let i=0;i<FR.n;i++){
+    const f=0.1*Math.pow(250,i/(FR.n-1));
+    const h=computeH(f);
+    FR.f[i]=f; FR.h1[i]=h[0]; FR.h2[i]=h[1]; FR.ht[i]=h[2];
+    if(h[1]>FR.peak2.v)FR.peak2={f,v:h[1]};
+    if(h[0]>FR.peak1.v)FR.peak1={f,v:h[0]};
+    for(const v of h){const db=20*Math.log10(Math.max(v,1e-6)); if(db<mn)mn=db; if(db>mx)mx=db; if(v>ml)ml=v;}
+  }
+  FR.yminDB=Math.min(-20,Math.floor(mn/10)*10);
+  FR.ymaxDB=Math.max(20,Math.ceil(mx/10)*10);
+  FR.maxLin=niceCeil(ml*1.08);
+  curH=computeH(P.f);
+  $('#nfBody').textContent=NF.lo.toFixed(2);
+  $('#nfWheel').textContent=NF.hi.toFixed(2);
+  $('#zetaVal').textContent=NF.zeta.toFixed(2);
+  $('#sbZeta').textContent='ζ₂ = '+NF.zeta.toFixed(2);
+  $('#staticInfo').textContent=`Стат. просадка: подвеска ${NF.stS.toFixed(0)} мм · шина ${NF.stT.toFixed(1)} мм`;
+  const r=SCH.refs;
+  if(r){
+    r.lblM2v.textContent=`m₂ = ${P.m2.toFixed(0)} кг`;
+    r.lblM1v.textContent=`m₁ = ${P.m1.toFixed(0)} кг`;
+    r.k2v.textContent=(P.k2/1000).toFixed(1)+' кН/м';
+    r.c2v.textContent=P.c2.toFixed(0)+' Н·с/м';
+    r.k1v.textContent=(P.k1/1000).toFixed(0)+' кН/м';
+    r.c1v.textContent=P.c1.toFixed(0)+' Н·с/м';
+  }
+  updateSummary();
+}
+function onParamsChanged(){ changedAt=simT; MEAS.valid=false; recomputeDerived(); }
+function niceCeil(v){
+  const p=Math.pow(10,Math.floor(Math.log10(Math.max(v,1e-6))));
+  for(const m of[1,2,2.5,5,10]) if(m*p>=v) return m*p;
+  return 10*p;
+}
+function updateSummary(){
+  const r=SCH.refs; if(!r)return;
+  r.sumMode.textContent='Режим: '+MODE_NAMES[P.mode];
+  r.sumExc.textContent = P.mode==='sine'
+    ? `f = ${P.f.toFixed(2)} Гц · A = ${P.A.toFixed(1)} мм`
+    : `A = ${P.A.toFixed(1)} мм · ${P.mode==='step'?'ступенька при t = 1 с':'полусинус 0.25 с · период 4 с'}`;
+}
+
+/* ---------------- metrics ---------------- */
+let WSEC=8;
+const MET={rmsA:0,rmsZ:0,travPeak:0,travNow:0,tireMin:0,contact:18,clamped:false};
+const MEAS={valid:false,h1:1,h2:1};
+function updateMetrics(){
+  const n=buf.count;
+  if(n<4){Object.assign(MET,{rmsA:0,rmsZ:0,travPeak:0,travNow:0,tireMin:0,contact:NF.stT});MEAS.valid=false;return;}
+  const startK=Math.max(0,n-Math.ceil(WSEC/SDT));
+  let sa=0,sz=0,cnt=0,tp=0,tmin=1e9;
+  for(let k=startK;k<n;k++){
+    const i=idx(k);
+    sa+=buf.a2[i]*buf.a2[i]; sz+=buf.z2[i]*buf.z2[i]; cnt++;
+    const d=Math.abs(buf.z2[i]-buf.z1[i]); if(d>tp)tp=d;
+    const td=buf.z1[i]-buf.q[i]; if(td<tmin)tmin=td;
+  }
+  MET.rmsA=Math.sqrt(sa/cnt); MET.rmsZ=Math.sqrt(sz/cnt);
+  MET.travPeak=tp; MET.travNow=st[2]*1000-st[0]*1000; MET.tireMin=tmin;
+  MET.contact=NF.stT+tmin;
+  MEAS.valid=false;
+  if(P.mode==='sine'){
+    const span=3/P.f;
+    if(simT-changedAt>span+0.3 && simT>span){
+      let m1n=1e9,m1x=-1e9,m2n=1e9,m2x=-1e9,ok=false;
+      for(let k=n-1;k>=0;k--){
+        const i=idx(k); if(buf.t[i]<simT-span)break; ok=true;
+        if(buf.z1[i]<m1n)m1n=buf.z1[i]; if(buf.z1[i]>m1x)m1x=buf.z1[i];
+        if(buf.z2[i]<m2n)m2n=buf.z2[i]; if(buf.z2[i]>m2x)m2x=buf.z2[i];
+      }
+      if(ok){MEAS.h1=(m1x-m1n)/2/P.A; MEAS.h2=(m2x-m2n)/2/P.A; MEAS.valid=true;}
     }
+  }
+}
 
-    function stepRK4() {
-        const w = 2 * Math.PI * f_exc;
-        const q = road_amp * Math.sin(w * t);
-        const dq = road_amp * w * Math.cos(w * t);
-        const k1 = getDerivatives(X, q, dq);
+/* ---------------- schematic: masses / springs / dampers ---------------- */
+const SCH={S:0.85,vbW:1180,cx:520,refs:null,
+  M2:{w:220,h:68,cy:130}, M1:{w:104,h:44,cy:352}, WR:62, ROAD:500,
+  disp:{grid:true,ghost:true,force:false,dims:true}};
 
-        const q_mid = road_amp * Math.sin(w * (t + dt/2));
-        const dq_mid = road_amp * w * Math.cos(w * (t + dt/2));
-        const k2 = getDerivatives(addVec(X, k1, dt/2), q_mid, dq_mid);
-        const k3 = getDerivatives(addVec(X, k2, dt/2), q_mid, dq_mid);
+function layoutSchem(w,h){
+  if(w<20||h<20)return;
+  const vbW=clamp(w/h*560,720,2400);
+  SCH.vbW=vbW;
+  SCH.cx=clamp(vbW*0.5-40,300,vbW-360);
+  buildSchemSVG();
+}
+function springD(x,top,bot,amp,n){
+  const lead=7, len=Math.max(bot-top-2*lead,4);
+  let d=`M ${x} ${top.toFixed(1)} L ${x} ${(top+lead).toFixed(1)}`;
+  for(let i=1;i<=n;i++){
+    const y=top+lead+len*i/(n+1), xi=x+(i%2?-amp:amp);
+    d+=` L ${xi} ${y.toFixed(1)}`;
+  }
+  return d+` L ${x} ${(bot-lead).toFixed(1)} L ${x} ${bot.toFixed(1)}`;
+}
+function buildSchemSVG(){
+  const {vbW,cx,M2,M1,WR,ROAD}=SCH;
+  const m2Top=M2.cy-M2.h/2, m2Bot=M2.cy+M2.h/2;      // 96 .. 164
+  const m1Top=M1.cy-M1.h/2, m1Bot=M1.cy+M1.h/2;      // 330 .. 374
+  const wTop=M1.cy-WR, wBot=M1.cy+WR;                // 290 .. 414
+  const s2x=cx-46, d2x=cx+46, s1x=cx-40, d1x=cx+40;
+  const dimX=cx+200, gx=vbW-90, showGauge=vbW>=1010;
 
-        const q_next = road_amp * Math.sin(w * (t + dt));
-        const dq_next = road_amp * w * Math.cos(w * (t + dt));
-        const k4 = getDerivatives(addVec(X, k3, dt), q_next, dq_next);
+  let ruler='';
+  for(let v=-100;v<=100;v+=20){
+    const y=300-v*SCH.S, maj=v%40===0;
+    ruler+=`<line x1="30" y1="${y.toFixed(1)}" x2="${maj?40:36}" y2="${y.toFixed(1)}" stroke="#8b99ac" stroke-width="1"/>`;
+    if(maj)ruler+=`<text x="44" y="${(y+3).toFixed(1)}" font-size="9" fill="#8b99ac" font-family="var(--mono)">${v}</text>`;
+  }
+  let hatch='';
+  for(let x=6;x<vbW+16;x+=16) hatch+=`<line x1="${x}" y1="${ROAD}" x2="${x-12}" y2="${ROAD+13}"/>`;
+  let gauge='';
+  if(showGauge){
+    let ticks='';
+    for(let v=-80;v<=80;v+=20){const y=312-v;
+      ticks+=`<line x1="${gx-5}" y1="${y}" x2="${gx-11}" y2="${y}" stroke="#8b99ac" stroke-width="1"/>
+      <text x="${gx-14}" y="${y+3}" text-anchor="end" font-size="9" fill="#8b99ac" font-family="var(--mono)">${v}</text>`;}
+    gauge=`<g>
+      <text x="${gx}" y="222" text-anchor="middle" font-size="9.5" fill="#5c6b80" font-family="var(--mono)" letter-spacing="1">ХОД Δz</text>
+      <rect x="${gx-5}" y="232" width="10" height="160" rx="3" fill="#f1f4f9" stroke="#c2cdda"/>
+      <rect x="${gx-5}" y="232" width="10" height="10" fill="#fbe9ec"/><rect x="${gx-5}" y="382" width="10" height="10" fill="#fbe9ec"/>
+      <line x1="${gx-9}" y1="312" x2="${gx+9}" y2="312" stroke="#5c6b80" stroke-width="1.2"/>${ticks}
+      <polygon id="gaugeNeedle" points="${gx-16},307 ${gx-16},317 ${gx-7},312" fill="#0b5cd6"/>
+      <line id="gaugeLine" x1="${gx-5}" y1="312" x2="${gx+5}" y2="312" stroke="#16202e" stroke-width="2"/>
+      <text id="gaugeVal" x="${gx}" y="410" text-anchor="middle" font-size="11" font-weight="600" fill="#16202e" font-family="var(--mono)">+0.0</text>
+    </g>`;
+  }
+  const el=$('#schemSvg');
+  el.setAttribute('viewBox',`0 0 ${vbW} 560`);
+  el.innerHTML=`
+  <defs>
+    <pattern id="gridPat" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M20 0V100M40 0V100M60 0V100M80 0V100M0 20H100M0 40H100M0 60H100M0 80H100" stroke="#e9eef5" stroke-width="1"/>
+      <path d="M0 0V100M0 0H100" stroke="#dbe3ee" stroke-width="1"/>
+    </pattern>
+    <pattern id="m2Hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#dbe7f7"/><line x1="0" y1="0" x2="0" y2="7" stroke="#c3d6f0" stroke-width="1.6"/>
+    </pattern>
+    <pattern id="m1Hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#fbe6d5"/><line x1="0" y1="0" x2="0" y2="7" stroke="#f0cdb0" stroke-width="1.6"/>
+    </pattern>
+    <marker id="arrE" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#44536b"/></marker>
+    <marker id="arrS" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8 0L0 4L8 8Z" fill="#44536b"/></marker>
+    <marker id="arrB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#0b5cd6"/></marker>
+    <marker id="arrR" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#cf2438"/></marker>
+  </defs>
+  <rect id="gridRect" width="${vbW}" height="560" fill="url(#gridPat)"/>
+  <g font-family="var(--mono)">
+    <text x="40" y="26" font-size="9.5" fill="#8b99ac" letter-spacing="1.5">УРАВНЕНИЯ ДВИЖЕНИЯ</text>
+    <text x="40" y="46" font-size="12" fill="#5c6b80">m₂·z₂″ + c₂·(z₂′−z₁′) + k₂·(z₂−z₁) = 0</text>
+    <text x="40" y="66" font-size="12" fill="#5c6b80">m₁·z₁″ + c₂·(z₁′−z₂′) + k₂·(z₁−z₂) + c₁·(z₁′−q′) + k₁·(z₁−q) = 0</text>
+    <text id="sumMode" x="${vbW-20}" y="30" text-anchor="end" font-size="11.5" font-weight="600" fill="#33415a">Режим: Гармоника</text>
+    <text id="sumExc" x="${vbW-20}" y="48" text-anchor="end" font-size="11" fill="#5c6b80">f = 1.00 Гц · A = 10.0 мм</text>
+    <text x="${vbW-20}" y="66" text-anchor="end" font-size="10" fill="#8b99ac">Масштаб 0.85 px/мм · RK4 Δt = 0.5 мс</text>
+  </g>
+  <g><line x1="30" y1="${300-100*SCH.S}" x2="30" y2="${300+100*SCH.S}" stroke="#8b99ac" stroke-width="1.2"/>${ruler}
+    <text x="30" y="${300-100*SCH.S-10}" font-size="9" fill="#8b99ac" font-family="var(--mono)">мм</text></g>
 
-        for (let i = 0; i < 4; i++) {
-            X[i] += (dt/6) * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]);
-        }
-        t += dt;
+  <g id="gRoad">
+    <rect x="0" y="${ROAD}" width="${vbW}" height="140" fill="#eef1f6"/>
+    <g stroke="#a9b6c8" stroke-width="1.2">${hatch}</g>
+    <line x1="0" y1="${ROAD}" x2="${vbW}" y2="${ROAD}" stroke="#39465a" stroke-width="3"/>
+    <text x="${vbW-20}" y="${ROAD+30}" text-anchor="end" font-size="10.5" font-family="var(--mono)" fill="#5c6b80">ДОРОГА · q(t)</text>
+  </g>
+
+  <g id="ghostG" fill="none" stroke="#90a4bf" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.6">
+    <rect x="${cx-M2.w/2}" y="${m2Top}" width="${M2.w}" height="${M2.h}"/>
+    <rect x="${cx-M1.w/2}" y="${m1Top}" width="${M1.w}" height="${M1.h}"/>
+    <circle cx="${cx}" cy="${M1.cy}" r="${WR}"/>
+    <line x1="${cx-150}" y1="${ROAD}" x2="${cx+150}" y2="${ROAD}"/>
+  </g>
+
+  <g id="gSusp">
+    <path id="spring2" d="" fill="none" stroke="#0a4fc0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path id="cyl2" d="" fill="#eef2f7" stroke="#2c3a4e" stroke-width="1.5"/>
+    <line id="rod2" x1="${d2x}" y1="200" x2="${d2x}" y2="290" stroke="#4a5a72" stroke-width="4"/>
+    <rect id="pis2" x="${d2x-7}" y="198" width="14" height="5" rx="1" fill="#22304a"/>
+    <rect id="cap2" x="${d2x-11}" y="160" width="22" height="5" rx="1" fill="#cbd5e1" stroke="#2c3a4e" stroke-width="1.2"/>
+    <path id="spring1" d="" fill="none" stroke="#b04a00" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path id="cyl1" d="" fill="#eef2f7" stroke="#2c3a4e" stroke-width="1.5"/>
+    <line id="rod1" x1="${d1x}" y1="450" x2="${d1x}" y2="500" stroke="#4a5a72" stroke-width="4"/>
+    <rect id="pis1" x="${d1x-7}" y="448" width="14" height="5" rx="1" fill="#22304a"/>
+    <rect id="cap1" x="${d1x-11}" y="410" width="22" height="5" rx="1" fill="#cbd5e1" stroke="#2c3a4e" stroke-width="1.2"/>
+  </g>
+
+  <g id="gWheel">
+    <circle cx="${cx}" cy="${M1.cy}" r="${WR}" fill="none" stroke="#39465a" stroke-width="3"/>
+    <circle cx="${cx}" cy="${M1.cy}" r="${WR-6}" fill="none" stroke="#b6c2d2" stroke-width="1" stroke-dasharray="3 4"/>
+    <rect x="${cx-M1.w/2}" y="${m1Top}" width="${M1.w}" height="${M1.h}" fill="url(#m1Hatch)" stroke="#2c3a4e" stroke-width="2"/>
+    <text id="lblM1v" x="${cx}" y="${M1.cy+5}" text-anchor="middle" font-size="12.5" font-weight="600" font-family="var(--mono)" fill="#16202e">m₁ = 42 кг</text>
+    <text x="${cx}" y="${m1Top-9}" text-anchor="middle" font-size="9" letter-spacing="1.2" font-family="var(--mono)" fill="#5c6b80">КОЛЕСО</text>
+  </g>
+
+  <g id="gBody">
+    <rect x="${cx-M2.w/2}" y="${m2Top}" width="${M2.w}" height="${M2.h}" fill="url(#m2Hatch)" stroke="#2c3a4e" stroke-width="2"/>
+    <line x1="${cx-M2.w/2}" y1="${m2Top+8}" x2="${cx+M2.w/2}" y2="${m2Top+8}" stroke="#2c3a4e" stroke-width="1" opacity=".35"/>
+    <text id="lblM2v" x="${cx}" y="${M2.cy+9}" text-anchor="middle" font-size="15" font-weight="600" font-family="var(--mono)" fill="#16202e">m₂ = 320 кг</text>
+    <text x="${cx}" y="${m2Top-10}" text-anchor="middle" font-size="9" letter-spacing="1.2" font-family="var(--mono)" fill="#5c6b80">КУЗОВ (ПОДРЕССОРЕННАЯ МАССА)</text>
+  </g>
+
+  <g font-family="var(--mono)">
+    <g id="lblK2"><text x="-24" y="-2" text-anchor="end" font-size="13" font-weight="600" fill="#0a4fc0">k₂</text>
+      <text id="k2v" x="-24" y="12" text-anchor="end" font-size="10" fill="#5c6b80">22.0 кН/м</text></g>
+    <g id="lblC2"><text x="24" y="-2" font-size="13" font-weight="600" fill="#0a7458">c₂</text>
+      <text id="c2v" x="24" y="12" font-size="10" fill="#5c6b80">1500 Н·с/м</text></g>
+    <g id="lblK1"><text x="-24" y="-2" text-anchor="end" font-size="13" font-weight="600" fill="#b04a00">k₁</text>
+      <text id="k1v" x="-24" y="12" text-anchor="end" font-size="10" fill="#5c6b80">200 кН/м</text></g>
+    <g id="lblC1"><text x="24" y="-2" font-size="13" font-weight="600" fill="#0a7458">c₁</text>
+      <text id="c1v" x="24" y="12" font-size="10" fill="#5c6b80">120 Н·с/м</text></g>
+  </g>
+
+  <g id="gDimsAll" font-family="var(--mono)">
+    <line x1="${cx+M2.w/2+6}" y1="${M2.cy}" x2="${dimX+44}" y2="${M2.cy}" stroke="#9fb0c6" stroke-width="1" stroke-dasharray="5 4"/>
+    <line x1="${cx+WR+6}" y1="${M1.cy}" x2="${dimX+44}" y2="${M1.cy}" stroke="#9fb0c6" stroke-width="1" stroke-dasharray="5 4"/>
+    <line x1="${cx+150}" y1="${ROAD}" x2="${dimX+44}" y2="${ROAD}" stroke="#9fb0c6" stroke-width="1" stroke-dasharray="5 4"/>
+    <text x="${dimX+48}" y="${M2.cy+3}" font-size="9" fill="#8b99ac">0</text>
+    <text x="${dimX+48}" y="${M1.cy+3}" font-size="9" fill="#8b99ac">0</text>
+    <text x="${dimX+48}" y="${ROAD+3}" font-size="9" fill="#8b99ac">0</text>
+    <line id="extZ2" x1="${cx+M2.w/2}" y1="${M2.cy}" x2="${dimX+6}" y2="${M2.cy}" stroke="#8b99ac" stroke-width="1" stroke-dasharray="3 3"/>
+    <line id="dimZ2" x1="${dimX}" y1="${M2.cy}" x2="${dimX}" y2="${M2.cy}" stroke="#44536b" stroke-width="1.3" marker-start="url(#arrS)" marker-end="url(#arrE)"/>
+    <g id="chipZ2g"><rect width="118" height="20" rx="3" fill="#fff" stroke="#c2cdda"/><rect width="3" height="20" rx="1.5" fill="#0b5cd6"/>
+      <text id="txtZ2" x="10" y="14" font-size="11" fill="#0a4fc0">z₂ +0.0 мм</text></g>
+    <line id="extZ1" x1="${cx+WR}" y1="${M1.cy}" x2="${dimX+6}" y2="${M1.cy}" stroke="#8b99ac" stroke-width="1" stroke-dasharray="3 3"/>
+    <line id="dimZ1" x1="${dimX}" y1="${M1.cy}" x2="${dimX}" y2="${M1.cy}" stroke="#44536b" stroke-width="1.3" marker-start="url(#arrS)" marker-end="url(#arrE)"/>
+    <g id="chipZ1g"><rect width="118" height="20" rx="3" fill="#fff" stroke="#c2cdda"/><rect width="3" height="20" rx="1.5" fill="#e05e00"/>
+      <text id="txtZ1" x="10" y="14" font-size="11" fill="#b04a00">z₁ +0.0 мм</text></g>
+    <line id="extQ" x1="${cx+150}" y1="${ROAD}" x2="${dimX+6}" y2="${ROAD}" stroke="#8b99ac" stroke-width="1" stroke-dasharray="3 3"/>
+    <line id="dimQ" x1="${dimX}" y1="${ROAD}" x2="${dimX}" y2="${ROAD}" stroke="#44536b" stroke-width="1.3" marker-start="url(#arrS)" marker-end="url(#arrE)"/>
+    <g id="chipQg"><rect width="112" height="20" rx="3" fill="#fff" stroke="#c2cdda"/><rect width="3" height="20" rx="1.5" fill="#55637a"/>
+      <text id="txtQ" x="10" y="14" font-size="11" fill="#55637a">q +0.0 мм</text></g>
+  </g>
+
+  <g id="gForces" font-family="var(--mono)" style="display:none">
+    <line id="fSline" x1="${cx}" y1="227" x2="${cx}" y2="227" stroke="#0b5cd6" stroke-width="2.5" marker-end="url(#arrB)"/>
+    <text id="fStext" x="${cx}" y="200" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0a4fc0">F₂ +0.0 кН</text>
+    <line id="fTline" x1="${cx}" y1="457" x2="${cx}" y2="457" stroke="#cf2438" stroke-width="2.5" marker-end="url(#arrR)"/>
+    <text id="fTtext" x="${cx}" y="440" text-anchor="middle" font-size="10.5" font-weight="600" fill="#cf2438">F₁ +0.0 кН</text>
+  </g>
+  <rect id="warnFlash" x="${cx-72}" y="170" width="144" height="118" fill="#cf2438" opacity="0" pointer-events="none"/>
+  ${gauge}`;
+  const q=id=>el.querySelector('#'+id);
+  SCH.refs={gBody:q('gBody'),gWheel:q('gWheel'),gRoad:q('gRoad'),
+    spring2:q('spring2'),cyl2:q('cyl2'),rod2:q('rod2'),pis2:q('pis2'),cap2:q('cap2'),
+    spring1:q('spring1'),cyl1:q('cyl1'),rod1:q('rod1'),pis1:q('pis1'),cap1:q('cap1'),
+    lblK2:q('lblK2'),lblC2:q('lblC2'),lblK1:q('lblK1'),lblC1:q('lblC1'),
+    k2v:q('k2v'),c2v:q('c2v'),k1v:q('k1v'),c1v:q('c1v'),
+    lblM2v:q('lblM2v'),lblM1v:q('lblM1v'),sumMode:q('sumMode'),sumExc:q('sumExc'),
+    gridRect:q('gridRect'),ghostG:q('ghostG'),gForces:q('gForces'),gDimsAll:q('gDimsAll'),
+    dimZ2:q('dimZ2'),extZ2:q('extZ2'),chipZ2g:q('chipZ2g'),txtZ2:q('txtZ2'),
+    dimZ1:q('dimZ1'),extZ1:q('extZ1'),chipZ1g:q('chipZ1g'),txtZ1:q('txtZ1'),
+    dimQ:q('dimQ'),extQ:q('extQ'),chipQg:q('chipQg'),txtQ:q('txtQ'),
+    fSline:q('fSline'),fStext:q('fStext'),fTline:q('fTline'),fTtext:q('fTtext'),
+    warnFlash:q('warnFlash'),gaugeNeedle:q('gaugeNeedle'),gaugeLine:q('gaugeLine'),gaugeVal:q('gaugeVal'),
+    s2x,d2x,s1x,d1x,dimX,gx,m2Bot,wTop,wBot};
+  applyDispToggles();
+  recomputeDerived();
+}
+function applyDispToggles(){
+  const r=SCH.refs; if(!r)return;
+  r.gridRect.style.display=SCH.disp.grid?'':'none';
+  r.ghostG.style.display=SCH.disp.ghost?'':'none';
+  r.gForces.style.display=SCH.disp.force?'':'none';
+  r.gDimsAll.style.display=SCH.disp.dims?'':'none';
+}
+function updateDamper(cyl,rod,pis,cap,x,top,bot,L0,maxCH){
+  const L=Math.max(bot-top,14);
+  const CH=clamp(L*0.45,12,maxCH);
+  const cylTop=top+4, cylBot=cylTop+CH;
+  cyl.setAttribute('d',`M ${x-9} ${cylBot.toFixed(1)} V ${cylTop.toFixed(1)} H ${x+9} V ${cylBot.toFixed(1)}`);
+  cap.setAttribute('y',(cylTop-4).toFixed(1));
+  const py=clamp(cylTop+CH*0.5+(L-L0)*0.25,cylTop+5,cylBot-4);
+  pis.setAttribute('y',(py-2.5).toFixed(1));
+  rod.setAttribute('y1',py.toFixed(1)); rod.setAttribute('y2',bot.toFixed(1));
+}
+function limitRel(a,b,lim){
+  const d=a-b;
+  if(Math.abs(d)<=lim)return [a,b,false];
+  const m=(a+b)/2, s=Math.sign(d)*lim/2;
+  return [m+s,m-s,true];
+}
+function setDim(line,ext,chip,txt,x,y0,y1,val,name){
+  const big=Math.abs(y1-y0)>9;
+  line.setAttribute('y1',y0); line.setAttribute('y2',y1.toFixed(1));
+  line.setAttribute('marker-start',big?'url(#arrS)':'none');
+  line.setAttribute('marker-end',big?'url(#arrE)':'none');
+  ext.setAttribute('y1',y1.toFixed(1)); ext.setAttribute('y2',y1.toFixed(1));
+  chip.setAttribute('transform',`translate(${x+12} ${((y0+y1)/2-10).toFixed(1)})`);
+  txt.textContent=`${name} ${sfmt(val,1)} мм`;
+}
+function updateSchem(){
+  const r=SCH.refs; if(!r)return;
+  const S=SCH.S, q0=roadAt(0).q;
+  const z1=st[0]*1000, z2=st[2]*1000, qm=q0*1000;
+  let z1c=clamp(z1,-100,100)*S, z2c=clamp(z2,-100,100)*S, qc=clamp(qm,-100,100)*S;
+  let guard=false, t;
+  t=limitRel(z2c,z1c,95); z2c=t[0]; z1c=t[1]; guard=guard||t[2];
+  t=limitRel(z1c,qc,55);  z1c=t[0]; qc=t[1];  guard=guard||t[2];
+  t=limitRel(z2c,z1c,95); z2c=t[0]; z1c=t[1]; guard=guard||t[2];
+  MET.clamped=guard||Math.abs(z1)>100||Math.abs(z2)>100||Math.abs(qm)>100;
+
+  r.gBody.setAttribute('transform',`translate(0 ${(-z2c).toFixed(2)})`);
+  r.gWheel.setAttribute('transform',`translate(0 ${(-z1c).toFixed(2)})`);
+  r.gRoad.setAttribute('transform',`translate(0 ${(-qc).toFixed(2)})`);
+
+  const sTop=r.m2Bot-z2c, sBot=r.wTop-z1c;
+  r.spring2.setAttribute('d',springD(r.s2x,sTop,sBot,14,9));
+  updateDamper(r.cyl2,r.rod2,r.pis2,r.cap2,r.d2x,sTop,sBot,126,54);
+  const tTop=r.wBot-z1c, tBot=SCH.ROAD-qc;
+  r.spring1.setAttribute('d',springD(r.s1x,tTop,tBot,12,7));
+  updateDamper(r.cyl1,r.rod1,r.pis1,r.cap1,r.d1x,tTop,tBot,86,40);
+
+  const ms=(sTop+sBot)/2, mt=(tTop+tBot)/2;
+  r.lblK2.setAttribute('transform',`translate(${r.s2x} ${ms.toFixed(1)})`);
+  r.lblC2.setAttribute('transform',`translate(${r.d2x} ${ms.toFixed(1)})`);
+  r.lblK1.setAttribute('transform',`translate(${r.s1x} ${mt.toFixed(1)})`);
+  r.lblC1.setAttribute('transform',`translate(${r.d1x} ${mt.toFixed(1)})`);
+
+  setDim(r.dimZ2,r.extZ2,r.chipZ2g,r.txtZ2,r.dimX,SCH.M2.cy,SCH.M2.cy-z2c,z2,'z₂');
+  setDim(r.dimZ1,r.extZ1,r.chipZ1g,r.txtZ1,r.dimX,SCH.M1.cy,SCH.M1.cy-z1c,z1,'z₁');
+  setDim(r.dimQ,r.extQ,r.chipQg,r.txtQ,r.dimX,SCH.ROAD,SCH.ROAD-qc,qm,'q');
+
+  if(SCH.disp.force){
+    const Fs=P.k2*(st[2]-st[0])+P.c2*(st[3]-st[1]);
+    const Ft=P.k1*(st[0]-q0)+P.c1*(st[1]-roadAt(0).qd);
+    const ls=clamp(Fs/45,-46,46), lt=clamp(Ft/70,-34,34);
+    r.fSline.setAttribute('y1',ms.toFixed(1)); r.fSline.setAttribute('y2',(ms-ls).toFixed(1));
+    r.fStext.setAttribute('y',(ls>=0?ms-ls-8:ms-ls+15).toFixed(1));
+    r.fStext.textContent=`F₂ ${sfmt(Fs/1000,1)} кН`;
+    r.fTline.setAttribute('y1',mt.toFixed(1)); r.fTline.setAttribute('y2',(mt-lt).toFixed(1));
+    r.fTtext.setAttribute('y',(lt>=0?mt-lt-8:mt-lt+15).toFixed(1));
+    r.fTtext.textContent=`F₁ ${sfmt(Ft/1000,1)} кН`;
+  }
+  if(r.gaugeVal){
+    const dz=clamp(z2-z1,-85,85), y=312-dz;
+    r.gaugeNeedle.setAttribute('points',`${r.gx-16},${(y-5).toFixed(1)} ${r.gx-16},${(y+5).toFixed(1)} ${r.gx-7},${y.toFixed(1)}`);
+    r.gaugeNeedle.setAttribute('fill',Math.abs(z2-z1)>80?'#cf2438':'#0b5cd6');
+    r.gaugeLine.setAttribute('y1',y.toFixed(1)); r.gaugeLine.setAttribute('y2',y.toFixed(1));
+    r.gaugeVal.textContent=sfmt(z2-z1,1);
+  }
+}
+
+/* ---------------- charts ---------------- */
+const TC={cv:$('#timeCanvas'),ctx:null,w:0,h:0,dpr:1,hoverX:null,scale:20};
+const FC={cv:$('#frfCanvas'),ctx:null,w:0,h:0,dpr:1,hoverX:null,drag:false};
+TC.ctx=TC.cv.getContext('2d'); FC.ctx=FC.cv.getContext('2d');
+const chState={q:true,z1:true,z2:true,dz:true};
+const fchState={h2:true,h1:true,ht:true};
+let frfY='dB', frfX='log';
+const CH_COL={q:'#55637a',z1:'#e05e00',z2:'#0b5cd6',dz:'#0c8a6a'};
+const CH_INK={q:'#55637a',z1:'#b04a00',z2:'#0a4fc0',dz:'#0a7458'};
+const MONO='"IBM Plex Mono",ui-monospace,Consolas,monospace';
+
+function setupChart(T,wrap){
+  new ResizeObserver(en=>{
+    const r=en[0].contentRect;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    T.w=Math.round(r.width); T.h=Math.round(r.height); T.dpr=dpr;
+    T.cv.width=Math.max(1,Math.round(r.width*dpr));
+    T.cv.height=Math.max(1,Math.round(r.height*dpr));
+  }).observe(wrap);
+}
+function drawTime(){
+  const c=TC.ctx,W=TC.w,H=TC.h; if(W<60||H<50)return;
+  c.setTransform(TC.dpr,0,0,TC.dpr,0,0); c.clearRect(0,0,W,H);
+  const Lm=48,Rm=14,Tm=12,Bm=24,pw=W-Lm-Rm,ph=H-Tm-Bm;
+  const t1=Math.max(WSEC,simT), t0=t1-WSEC;
+  const startK=Math.max(0,buf.count-Math.ceil(WSEC/SDT)-2);
+  let mx=Math.max(P.A,4);
+  for(let k=startK;k<buf.count;k++){
+    const i=idx(k);
+    const a=Math.abs(buf.z1[i]),b=Math.abs(buf.z2[i]);
+    if(a>mx)mx=a; if(b>mx)mx=b;
+    if(chState.dz){const d=Math.abs(buf.z2[i]-buf.z1[i]); if(d>mx)mx=d;}
+  }
+  if(mx>TC.scale*0.98||mx<TC.scale*0.45)TC.scale=niceCeil(mx*1.12);
+  const ys=TC.scale;
+  const X=t=>Lm+(t-t0)/WSEC*pw, Y=v=>Tm+ph/2-v/ys*(ph/2);
+  c.font='10px '+MONO; c.textAlign='right'; c.textBaseline='middle';
+  const yd=ys>=10?0:1;
+  for(const v of[ys,ys/2,0,-ys/2,-ys]){
+    const y=Y(v);
+    c.strokeStyle=v===0?'#c3cdd9':'#e5eaf2'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(Lm,y); c.lineTo(Lm+pw,y); c.stroke();
+    c.fillStyle='#5c6b80'; c.fillText(v.toFixed(yd),Lm-6,y);
+  }
+  const xstep=WSEC===4?0.5:WSEC===8?1:2;
+  c.textAlign='center'; c.textBaseline='top';
+  for(let t=Math.ceil(t0/xstep)*xstep;t<=t1+1e-9;t+=xstep){
+    const x=X(t);
+    c.strokeStyle='#e5eaf2'; c.beginPath(); c.moveTo(x,Tm); c.lineTo(x,Tm+ph); c.stroke();
+    c.fillStyle='#5c6b80'; c.fillText(t.toFixed(xstep<1?1:0),x,Tm+ph+6);
+  }
+  c.strokeStyle='#c2cdda'; c.strokeRect(Lm,Tm,pw,ph);
+  c.textAlign='left'; c.fillStyle='#8b99ac'; c.fillText('мм',6,Tm-2);
+  c.textAlign='right'; c.fillText('t, с',W-6,Tm+ph+6);
+  c.save(); c.beginPath(); c.rect(Lm,Tm,pw,ph); c.clip();
+  const stride=Math.max(1,Math.floor((buf.count-startK)/(pw*1.5)));
+  function trace(get,color,dash){
+    c.beginPath(); let first=true;
+    for(let k=startK;k<buf.count;k+=stride){
+      const i=idx(k),t=buf.t[i]; if(t<t0-0.01)continue;
+      const x=X(t),y=Y(get(i));
+      if(first){c.moveTo(x,y);first=false}else c.lineTo(x,y);
     }
+    if(buf.count>0){const i=idx(buf.count-1);c.lineTo(X(buf.t[i]),Y(get(i)));}
+    c.strokeStyle=color; c.lineWidth=1.6; c.setLineDash(dash||[]); c.stroke(); c.setLineDash([]);
+  }
+  if(chState.q) trace(i=>buf.q[i],CH_COL.q,[5,4]);
+  if(chState.dz)trace(i=>buf.z2[i]-buf.z1[i],CH_COL.dz);
+  if(chState.z1)trace(i=>buf.z1[i],CH_COL.z1);
+  if(chState.z2)trace(i=>buf.z2[i],CH_COL.z2);
+  const tip=$('#timeTip');
+  if(TC.hoverX!==null&&buf.count>1){
+    const tH=t0+(TC.hoverX-Lm)/pw*WSEC;
+    if(tH>=buf.t[idx(0)]-0.001&&tH<=simT+0.001){
+      const k=clamp(Math.round((tH-buf.t[idx(0)])/SDT),0,buf.count-1), i=idx(k);
+      const x=X(buf.t[i]);
+      c.strokeStyle='#8b99ac'; c.lineWidth=1; c.setLineDash([3,3]);
+      c.beginPath(); c.moveTo(x,Tm); c.lineTo(x,Tm+ph); c.stroke(); c.setLineDash([]);
+      const keys=['q','z1','z2','dz'], names=['q','z₁','z₂','Δz'];
+      const vals=[buf.q[i],buf.z1[i],buf.z2[i],buf.z2[i]-buf.z1[i]];
+      keys.forEach((kk,j)=>{if(chState[kk]){c.fillStyle=CH_COL[kk];c.beginPath();c.arc(x,Y(vals[j]),3,0,TAU);c.fill();c.strokeStyle='#fff';c.stroke();}});
+      tip.innerHTML=`<div class="dim">t = ${buf.t[i].toFixed(3)} с</div>`+
+        keys.map((kk,j)=>chState[kk]?`<div class="tr"><span><i style="background:${CH_COL[kk]}"></i>${names[j]}</span><b>${sfmt(vals[j],2)} мм</b></div>`:'').join('');
+      tip.style.display='block';
+      tip.style.left=clamp(x+14,Lm,W-tip.offsetWidth-6)+'px'; tip.style.top=(Tm+6)+'px';
+    } else tip.style.display='none';
+  } else tip.style.display='none';
+  c.restore();
+  if(!running){
+    c.font='600 10px '+MONO; const bw=58;
+    c.fillStyle='#fdf3da'; c.strokeStyle='#ecd39a';
+    c.fillRect(Lm+pw-bw-8,Tm+8,bw,18); c.strokeRect(Lm+pw-bw-8,Tm+8,bw,18);
+    c.fillStyle='#b97d00'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText('ПАУЗА',Lm+pw-bw/2-8,Tm+17);
+  }
+}
+const frfMapX=(f,Lm,pw)=>frfX==='log'?Lm+Math.log10(f/0.1)/Math.log10(250)*pw:Lm+f/25*pw;
+function frfInvX(px,Lm,pw){
+  const u=clamp((px-Lm)/pw,0,1);
+  return frfX==='log'?0.1*Math.pow(250,u):u*25;
+}
+function drawFRF(){
+  const c=FC.ctx,W=FC.w,H=FC.h; if(W<60||H<50)return;
+  c.setTransform(FC.dpr,0,0,FC.dpr,0,0); c.clearRect(0,0,W,H);
+  const Lm=44,Rm=14,Tm=12,Bm=24,pw=W-Lm-Rm,ph=H-Tm-Bm;
+  const yv=v=>frfY==='dB'?20*Math.log10(Math.max(v,1e-6)):v;
+  const ymin=frfY==='dB'?FR.yminDB:0, ymax=frfY==='dB'?FR.ymaxDB:FR.maxLin;
+  const X=f=>frfMapX(f,Lm,pw), Y=v=>Tm+ph-(yv(v)-ymin)/(ymax-ymin)*ph;
+  c.font='10px '+MONO;
+  const ystep=frfY==='dB'?10:niceCeil(ymax/5);
+  c.textAlign='right'; c.textBaseline='middle';
+  for(let v=ymin;v<=ymax+1e-9;v+=ystep){
+    const y=Tm+ph-(v-ymin)/(ymax-ymin)*ph;
+    c.strokeStyle=v===0?'#c3cdd9':'#e5eaf2';
+    c.beginPath(); c.moveTo(Lm,y); c.lineTo(Lm+pw,y); c.stroke();
+    c.fillStyle='#5c6b80'; c.fillText(frfY==='dB'?v.toFixed(0):v.toFixed(ystep<1?1:0),Lm-6,y);
+  }
+  const xt=frfX==='log'?[0.1,0.2,0.5,1,2,5,10,20]:[0,5,10,15,20,25];
+  c.textAlign='center'; c.textBaseline='top';
+  xt.forEach(f=>{
+    if(frfX==='lin'&&f===0)return;
+    const x=X(f);
+    c.strokeStyle='#e5eaf2'; c.beginPath(); c.moveTo(x,Tm); c.lineTo(x,Tm+ph); c.stroke();
+    c.fillStyle='#5c6b80'; c.fillText(String(f),x,Tm+ph+6);
+  });
+  c.strokeStyle='#c2cdda'; c.strokeRect(Lm,Tm,pw,ph);
+  c.textAlign='left'; c.fillStyle='#8b99ac'; c.fillText(frfY==='dB'?'дБ':'×',6,Tm-2);
+  c.textAlign='right'; c.fillText('f, Гц',W-6,Tm+ph+6);
+  c.save(); c.beginPath(); c.rect(Lm,Tm,pw,ph); c.clip();
+  [[NF.lo,'#0b5cd6','f₀₁'],[NF.hi,'#e05e00','f₀₂']].forEach(m=>{
+    if(m[0]<0.1||m[0]>25)return;
+    const x=X(m[0]);
+    c.strokeStyle=m[1]; c.globalAlpha=0.45; c.setLineDash([4,4]);
+    c.beginPath(); c.moveTo(x,Tm); c.lineTo(x,Tm+ph); c.stroke();
+    c.setLineDash([]); c.globalAlpha=1;
+    c.fillStyle=m[1]; c.font='9.5px '+MONO; c.textAlign='left'; c.textBaseline='top';
+    c.fillText(m[2],x+3,Tm+3);
+  });
+  function curve(arr,color){
+    c.beginPath();
+    for(let i=0;i<FR.n;i++){const x=X(FR.f[i]),y=Y(arr[i]); if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}
+    c.strokeStyle=color; c.lineWidth=1.8; c.stroke();
+  }
+  if(fchState.ht)curve(FR.ht,CH_COL.dz);
+  if(fchState.h1)curve(FR.h1,CH_COL.z1);
+  if(fchState.h2)curve(FR.h2,CH_COL.z2);
+  c.font='9.5px '+MONO; c.textBaseline='bottom';
+  if(fchState.h2&&FR.peak2.f>0.12){
+    const x=X(FR.peak2.f),y=Y(FR.peak2.v);
+    c.fillStyle=CH_INK.z2; c.beginPath(); c.arc(x,y,2.5,0,TAU); c.fill();
+    c.textAlign='left'; c.fillText(FR.peak2.v.toFixed(1)+'×',x+5,y-3);
+  }
+  if(fchState.h1&&FR.peak1.f<24){
+    const x=X(FR.peak1.f),y=Y(FR.peak1.v);
+    c.fillStyle=CH_INK.z1; c.beginPath(); c.arc(x,y,2.5,0,TAU); c.fill();
+    c.textAlign='right'; c.fillText(FR.peak1.v.toFixed(1)+'×',x-5,y-3);
+  }
+  if(MEAS.valid&&P.mode==='sine'){
+    const x=X(P.f);
+    [['h2',MEAS.h2,CH_INK.z2],['h1',MEAS.h1,CH_INK.z1]].forEach(m=>{
+      if(!fchState[m[0]])return;
+      const y=Y(m[1]);
+      c.save(); c.translate(x,y); c.rotate(Math.PI/4);
+      c.fillStyle='#fff'; c.strokeStyle=m[2]; c.lineWidth=1.6;
+      c.fillRect(-3.5,-3.5,7,7); c.strokeRect(-3.5,-3.5,7,7); c.restore();
+    });
+  }
+  if(P.mode==='sine'){
+    const x=X(P.f);
+    c.strokeStyle='#e05e00'; c.lineWidth=1.5; c.globalAlpha=0.85;
+    c.beginPath(); c.moveTo(x,Tm); c.lineTo(x,Tm+ph); c.stroke(); c.globalAlpha=1;
+    [['h2',curH[1],CH_COL.z2],['h1',curH[0],CH_COL.z1],['ht',curH[2],CH_COL.dz]].forEach(m=>{
+      if(!fchState[m[0]])return;
+      c.fillStyle=m[2]; c.beginPath(); c.arc(x,Y(m[1]),3.5,0,TAU); c.fill();
+      c.strokeStyle='#fff'; c.lineWidth=1; c.stroke();
+    });
+    c.fillStyle='#e05e00'; c.beginPath(); c.arc(x,Tm+ph,4.5,0,TAU); c.fill();
+    c.strokeStyle='#fff'; c.lineWidth=1.5; c.stroke();
+    const lbl=`f = ${P.f.toFixed(2)} Гц`;
+    c.font='600 10px '+MONO;
+    const bw=c.measureText(lbl).width+14, bx=clamp(x-bw/2,Lm+2,Lm+pw-bw-2);
+    c.fillStyle='#fdeee1'; c.strokeStyle='#f2c9a8';
+    c.fillRect(bx,Tm+2,bw,16); c.strokeRect(bx,Tm+2,bw,16);
+    c.fillStyle='#b04a00'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(lbl,bx+bw/2,Tm+10);
+  }
+  const tip=$('#frfTip');
+  if(FC.hoverX!==null&&!FC.drag){
+    const f=frfInvX(FC.hoverX,Lm,pw);
+    if(f>=0.1&&f<=25){
+      const h=computeH(f), db=frfY==='dB';
+      const fv=v=>db?(20*Math.log10(Math.max(v,1e-6))).toFixed(1)+' дБ':v.toFixed(2)+'×';
+      tip.innerHTML=`<div class="dim">f = ${f.toFixed(2)} Гц${P.mode==='sine'?' · клик — задать':''}</div>`+
+        (fchState.h2?`<div class="tr"><span><i style="background:${CH_COL.z2}"></i>z₂/q</span><b>${fv(h[1])}</b></div>`:'')+
+        (fchState.h1?`<div class="tr"><span><i style="background:${CH_COL.z1}"></i>z₁/q</span><b>${fv(h[0])}</b></div>`:'')+
+        (fchState.ht?`<div class="tr"><span><i style="background:${CH_COL.dz}"></i>Δz/q</span><b>${fv(h[2])}</b></div>`:'');
+      tip.style.display='block';
+      tip.style.left=clamp(FC.hoverX+14,Lm,W-tip.offsetWidth-6)+'px'; tip.style.top=(Tm+6)+'px';
+    } else tip.style.display='none';
+  } else tip.style.display='none';
+  c.restore();
+}
 
-    // --- Отрисовка ---
-    function drawSpring(x0, y_bottom, y_top, width, coils) {
-        const pts = coils * 2 + 3;
-        const dy = (y_top - y_bottom) / (pts - 1);
-        let x_pts = [], y_pts = [];
-        
-        for(let i=0; i<pts; i++) {
-            y_pts.push(y_bottom + i * dy);
-            x_pts.push(x0);
-        }
-        for (let i = 2; i < pts - 2; i += 2) {
-            x_pts[i] = x0 - width;
-            x_pts[i+1] = x0 + width;
-        }
-
-        ctx.beginPath();
-        for (let i = 0; i < pts; i++) {
-            const [px, py] = toPixel(x_pts[i], y_pts[i]);
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
+/* ---------------- live text / warnings ---------------- */
+let lastWarnKey='';
+function updateLiveText(){
+  const q0=roadAt(0).q*1000, z1=st[0]*1000, z2=st[2]*1000, dz=z2-z1;
+  $('#tRead').textContent='t = '+simT.toFixed(2)+' с';
+  $('#fpsRead').textContent=Math.round(fps)+' FPS';
+  $('#chipZ1').textContent=sfmt(z1,1); $('#chipZ2').textContent=sfmt(z2,1); $('#chipQ').textContent=sfmt(q0,1);
+  $('#lvQ').textContent=sfmt(q0,1); $('#lvZ1').textContent=sfmt(z1,1);
+  $('#lvZ2').textContent=sfmt(z2,1); $('#lvDz').textContent=sfmt(dz,1);
+  $('#lh2').textContent=curH[1].toFixed(2); $('#lh1').textContent=curH[0].toFixed(2); $('#lht').textContent=curH[2].toFixed(2);
+  $('#mRmsA').textContent=MET.rmsA.toFixed(2)+' м/с²';
+  const af=$('#mRmsAfill');
+  af.style.width=clamp(MET.rmsA/2.5*100,0,100)+'%';
+  af.style.background=MET.rmsA<0.5?'var(--green)':MET.rmsA<1.2?'var(--amber)':'var(--red)';
+  $('#mRmsZ').textContent=MET.rmsZ.toFixed(1)+' мм';
+  $('#mTravelVal').textContent=sfmt(dz,1)+' мм';
+  $('#mTravNeedle').style.left=clamp(50+dz/80*50,2,98)+'%';
+  $('#mTravNeedle').style.background=Math.abs(dz)>80?'var(--red)':'var(--blue)';
+  $('#mTravPeak').style.left=clamp(50+MET.travPeak/80*50,2,98)+'%';
+  $('#mContactVal').textContent=MET.contact.toFixed(1)+' мм';
+  $('#mContactDot').style.background=MET.contact<=0?'var(--red)':MET.contact<4?'var(--amber)':'var(--green)';
+  $('#mH2').textContent=curH[1].toFixed(2)+'×';
+  $('#mH2meas').textContent=MEAS.valid?('· изм. '+MEAS.h2.toFixed(2)+'×'):'';
+  const warns=[];
+  if(Math.abs(dz)>80)warns.push(['red','ОТБОЙНИК']);
+  else if(Math.abs(dz)>72)warns.push(['amber','Предел хода']);
+  if(MET.contact<=0)warns.push(['red','ОТРЫВ КОЛЕСА']);
+  if(MET.clamped)warns.push(['amber','ВНЕ ШКАЛЫ ±100 мм']);
+  const key=warns.map(w=>w.join()).join('|');
+  if(key!==lastWarnKey){
+    lastWarnKey=key;
+    const html=warns.map(w=>`<span class="warn-chip ${w[0]}">${w[1]}</span>`).join('');
+    $('#schemWarn').innerHTML=html; $('#sbWarn').innerHTML=html;
+    if(SCH.refs){
+      const red=warns.some(w=>w[0]==='red');
+      SCH.refs.warnFlash.classList.toggle('flash',red);
+      if(red)SCH.refs.warnFlash.removeAttribute('opacity');
+      else SCH.refs.warnFlash.setAttribute('opacity','0');
     }
+  }
+}
 
-    function drawDamper(x0, y_bottom, y_top, width) {
-        const mid_y = (y_bottom + y_top) / 2;
-        const overlap = 0.01;
-
-        const x1 = [x0, x0, x0-width, x0-width, x0+width, x0+width, x0];
-        const y1 = [y_bottom, mid_y+overlap, mid_y+overlap, mid_y-overlap*2, mid_y-overlap*2, mid_y+overlap, mid_y+overlap];
-        
-        const x2 = [x0, x0, x0-width*0.8, x0+width*0.8];
-        const y2 = [y_top, mid_y, mid_y, mid_y];
-
-        ctx.beginPath();
-        for (let i = 0; i < x1.length; i++) {
-            const [px, py] = toPixel(x1[i], y1[i]);
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-
-        ctx.beginPath();
-        for (let i = 0; i < x2.length; i++) {
-            const [px, py] = toPixel(x2[i], y2[i]);
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
+/* ---------------- resizable layout ---------------- */
+const WS=$('#workspace'), MAIN=$('#mainCol'), CHARTS=$('#charts');
+const LAY={schem:44,time:55,side:342};
+const LAY_DEF={schem:44,time:55,side:342};
+const LAY_KEY='qcl.layout.v1';
+function applyLayout(){
+  WS.style.setProperty('--schemPct',LAY.schem.toFixed(2)+'%');
+  WS.style.setProperty('--timePct',LAY.time.toFixed(2)+'%');
+  WS.style.setProperty('--sideW',Math.round(LAY.side)+'px');
+  $('#splitH').setAttribute('aria-valuenow',Math.round(LAY.schem));
+  $('#splitV').setAttribute('aria-valuenow',Math.round(LAY.time));
+  $('#splitSide').setAttribute('aria-valuenow',Math.round(LAY.side));
+  $('#sbLayout').textContent=`Компоновка: ${Math.round(LAY.schem)}% / ${Math.round(LAY.time)}% / ${Math.round(LAY.side)} px`;
+}
+function saveLayout(){ try{localStorage.setItem(LAY_KEY,JSON.stringify(LAY));}catch(e){} }
+function loadLayout(){
+  try{
+    const raw=localStorage.getItem(LAY_KEY); if(!raw)return;
+    const o=JSON.parse(raw);
+    if(typeof o.schem==='number'&&isFinite(o.schem))LAY.schem=clamp(o.schem,18,82);
+    if(typeof o.time==='number'&&isFinite(o.time))LAY.time=clamp(o.time,20,80);
+    if(typeof o.side==='number'&&isFinite(o.side))LAY.side=clamp(o.side,280,560);
+  }catch(e){}
+}
+function resetLayout(notify){
+  Object.assign(LAY,LAY_DEF); applyLayout(); saveLayout();
+  if(notify)toast('Границы панелей сброшены','ok');
+}
+function makeSplitter(el,axis,apply,resetOne){
+  let dragging=false;
+  const move=e=>{
+    if(axis==='y'){
+      const r=MAIN.getBoundingClientRect();
+      const maxH=Math.max(160,r.height-190);
+      const h=clamp(e.clientY-r.top,160,maxH);
+      LAY.schem=clamp(h/Math.max(r.height,1)*100,18,82);
+    }else if(el.id==='splitV'){
+      const r=CHARTS.getBoundingClientRect();
+      const maxW=Math.max(210,r.width-220);
+      const w=clamp(e.clientX-r.left,210,maxW);
+      LAY.time=clamp(w/Math.max(r.width,1)*100,20,80);
+    }else{
+      const r=WS.getBoundingClientRect();
+      const maxS=Math.max(280,Math.min(560,r.width-620));
+      LAY.side=clamp(r.right-10-e.clientX,280,maxS);
     }
-
-    function draw() {
-        const w = canvas.width / window.devicePixelRatio;
-        const h = canvas.height / window.devicePixelRatio;
-        ctx.clearRect(0, 0, w, h);
-
-        // Сетка
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-        ctx.lineWidth = 1;
-        for(let y = axisYMin; y <= axisYMin + axisHeight; y += 0.1) {
-            ctx.beginPath();
-            const [gx1, gy1] = toPixel(-1, y);
-            const [gx2, gy2] = toPixel(1, y);
-            ctx.moveTo(gx1, gy1); ctx.lineTo(gx2, gy2); ctx.stroke();
-        }
-
-        // Получаем реальные значения
-        const q_real = road_amp * Math.sin(2 * Math.PI * f_exc * t);
-        const z1_real = X[0];
-        const z2_real = X[2];
-
-        // Обновляем текстовые данные (в миллиметрах)
-        document.getElementById('readZ1').textContent = (z1_real * 1000).toFixed(2);
-        document.getElementById('readZ2').textContent = (z2_real * 1000).toFixed(2);
-        document.getElementById('readQ').textContent = (q_real * 1000).toFixed(2);
-
-        // Визуальные координаты
-        const q_vis = q_real * vis_gain;
-        const z1_vis = H1 + z1_real * vis_gain;
-        const z2_vis = H2 + z2_real * vis_gain;
-
-        const w1 = 0.4, h1 = 0.08; 
-        const w2 = 0.6, h2 = 0.12; 
-
-        // Дорога
-        ctx.strokeStyle = '#8b9bb4';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        const [rx1, ry1] = toPixel(-0.6, q_vis);
-        const [rx2, ry2] = toPixel(0.6, q_vis);
-        ctx.moveTo(rx1, ry1); ctx.lineTo(rx2, ry2);
-        ctx.stroke();
-
-        // Подвеска (m1 -> m2)
-        const y_base_susp = z1_vis + h1/2;
-        const y_top_susp = z2_vis - h2/2;
-        ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 2.5;
-        ctx.shadowColor = '#00d2ff'; ctx.shadowBlur = 10;
-        drawSpring(-0.1, y_base_susp, y_top_susp, 0.05, 6);
-        ctx.strokeStyle = '#ff4757'; ctx.shadowColor = '#ff4757';
-        drawDamper(0.1, y_base_susp, y_top_susp, 0.04);
-        ctx.shadowBlur = 0;
-
-        // Шина (дорога -> m1)
-        const y_base_tire = q_vis;
-        const y_top_tire = z1_vis - h1/2;
-        ctx.strokeStyle = '#00d2ff'; ctx.shadowColor = '#00d2ff'; ctx.shadowBlur = 10;
-        drawSpring(-0.1, y_base_tire, y_top_tire, 0.04, 4);
-        ctx.strokeStyle = '#ff4757'; ctx.shadowColor = '#ff4757';
-        drawDamper(0.1, y_base_tire, y_top_tire, 0.03);
-        ctx.shadowBlur = 0;
-
-        // Масса m1 (колесо)
-        const gradM1 = ctx.createLinearGradient(0, z1_vis - h1/2, 0, z1_vis + h1/2);
-        gradM1.addColorStop(0, "#ff9a3c");
-        gradM1.addColorStop(1, "#cc6600");
-        ctx.fillStyle = gradM1;
-        const [m1x, m1y] = toPixel(-w1/2, z1_vis - h1/2);
-        const [m1w, m1h] = [w1/axisWidth*w, h1/axisHeight*h];
-        ctx.beginPath();
-        ctx.roundRect(m1x, m1y, m1w, m1h, 5);
-        ctx.fill();
-        ctx.strokeStyle = "#ff7b00"; ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Текст m1
-        ctx.fillStyle = 'white';
-        ctx.font = 'bold 14px Inter';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const [t1x, t1y] = toPixel(0, z1_vis);
-        ctx.fillText('m₁', t1x, t1y);
-
-        // Масса m2 (кузов)
-        const gradM2 = ctx.createLinearGradient(0, z2_vis - h2/2, 0, z2_vis + h2/2);
-        gradM2.addColorStop(0, "#4cd9ff");
-        gradM2.addColorStop(1, "#0088b3");
-        ctx.fillStyle = gradM2;
-        const [m2x, m2y] = toPixel(-w2/2, z2_vis - h2/2);
-        const [m2w, m2h] = [w2/axisWidth*w, h2/axisHeight*h];
-        ctx.beginPath();
-        ctx.roundRect(m2x, m2y, m2w, m2h, 5);
-        ctx.fill();
-        ctx.strokeStyle = "#00d2ff"; ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Текст m2
-        ctx.fillStyle = 'white';
-        const [t2x, t2y] = toPixel(0, z2_vis);
-        ctx.fillText('m₂', t2x, t2y);
+    apply();
+  };
+  el.addEventListener('pointerdown',e=>{
+    if(e.button!==0&&e.pointerType==='mouse')return;
+    dragging=true; el.setPointerCapture(e.pointerId);
+    el.classList.add('active');
+    document.body.classList.add(axis==='y'?'resizing-y':'resizing-x');
+    move(e); e.preventDefault();
+  });
+  el.addEventListener('pointermove',e=>{if(dragging)move(e);});
+  const end=()=>{
+    if(!dragging)return;
+    dragging=false; el.classList.remove('active');
+    document.body.classList.remove('resizing-x','resizing-y');
+    saveLayout();
+  };
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+  el.addEventListener('lostpointercapture',end);
+  el.addEventListener('dblclick',()=>{resetOne();applyLayout();saveLayout();toast('Граница сброшена','info');});
+  el.addEventListener('keydown',e=>{
+    const big=e.shiftKey?4:1;
+    let used=true;
+    if(axis==='y'){
+      if(e.key==='ArrowUp')LAY.schem=clamp(LAY.schem-2*big,18,82);
+      else if(e.key==='ArrowDown')LAY.schem=clamp(LAY.schem+2*big,18,82);
+      else used=false;
+    }else if(el.id==='splitV'){
+      if(e.key==='ArrowLeft')LAY.time=clamp(LAY.time-2*big,20,80);
+      else if(e.key==='ArrowRight')LAY.time=clamp(LAY.time+2*big,20,80);
+      else used=false;
+    }else{
+      if(e.key==='ArrowLeft')LAY.side=clamp(LAY.side+12*big,280,560);
+      else if(e.key==='ArrowRight')LAY.side=clamp(LAY.side-12*big,280,560);
+      else used=false;
     }
+    if(used){e.preventDefault();applyLayout();saveLayout();}
+    else if(e.key==='Enter'){resetOne();applyLayout();saveLayout();}
+  });
+}
 
-    // --- Главный цикл ---
-    // Полифилл для roundRect (для старых браузеров)
-    if (!CanvasRenderingContext2D.prototype.roundRect) {
-        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
-            if (w < 2 * r) r = w / 2;
-            if (h < 2 * r) r = h / 2;
-            this.beginPath();
-            this.moveTo(x+r, y);
-            this.arcTo(x+w, y, x+w, y+h, r);
-            this.arcTo(x+w, y+h, x, y+h, r);
-            this.arcTo(x, y+h, x, y, r);
-            this.arcTo(x, y, x+w, y, r);
-            this.closePath();
-            return this;
-        };
+/* ---------------- UI events ---------------- */
+function setRunning(v){
+  running=v;
+  $('#btnRun').classList.toggle('running',v);
+  $('#runIcoPause').style.display=v?'':'none';
+  $('#runIcoPlay').style.display=v?'none':'';
+  $('#runLabel').textContent=v?'Пауза':'Пуск';
+  $('#ledDot').className=v?'run':'stop';
+  $('#ledText').textContent=v?'РАБОТА':'ПАУЗА';
+  const sb=$('#sbState'); sb.className='sb-chip '+(v?'run':'stop'); sb.textContent=v?'РАБОТА':'ПАУЗА';
+}
+function setMode(m){
+  P.mode=m;
+  $$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  const dis=m!=='sine';
+  paramRefs.f.range.disabled=dis; paramRefs.f.num.disabled=dis;
+  paramRefs.f.row.classList.toggle('disabled',dis);
+  $('#sbMode').textContent='Режим: '+MODE_NAMES[m];
+  resetSim(); updateSummary();
+}
+function bindUI(){
+  $('#btnRun').addEventListener('click',()=>setRunning(!running));
+  $('#btnReset').addEventListener('click',()=>{resetSim();toast('Состояние сброшено, t = 0','info');});
+  $$('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{
+    if(P.mode===b.dataset.mode)return;
+    setMode(b.dataset.mode); toast('Возмущение: '+MODE_NAMES[b.dataset.mode],'info');
+  }));
+  $('#presetSel').addEventListener('change',e=>{if(e.target.value!=='custom')applyPreset(e.target.value);});
+  $('#btnDefaults').addEventListener('click',()=>{applyPreset('standard',true);toast('Параметры сброшены к базовым','ok');});
+  $('#btnLayout').addEventListener('click',()=>resetLayout(true));
+  $('#winSel').addEventListener('change',e=>{WSEC=parseInt(e.target.value,10);});
+  $$('.lg[data-ch]').forEach(b=>b.addEventListener('click',()=>{
+    chState[b.dataset.ch]=!chState[b.dataset.ch]; b.classList.toggle('on',chState[b.dataset.ch]);
+  }));
+  $$('.lg[data-fch]').forEach(b=>b.addEventListener('click',()=>{
+    fchState[b.dataset.fch]=!fchState[b.dataset.fch]; b.classList.toggle('on',fchState[b.dataset.fch]);
+  }));
+  $$('#segY button').forEach(b=>b.addEventListener('click',()=>{
+    frfY=b.dataset.y; $$('#segY button').forEach(x=>x.classList.toggle('on',x===b));
+  }));
+  $$('#segX button').forEach(b=>b.addEventListener('click',()=>{
+    frfX=b.dataset.x; $$('#segX button').forEach(x=>x.classList.toggle('on',x===b));
+  }));
+  const tg=(id,key)=>$(id).addEventListener('click',()=>{
+    SCH.disp[key]=!SCH.disp[key];
+    $(id).setAttribute('aria-pressed',String(SCH.disp[key]));
+    applyDispToggles();
+  });
+  tg('#tgGrid','grid'); tg('#tgGhost','ghost'); tg('#tgForce','force'); tg('#tgDims','dims');
+  $('#btnGoBody').addEventListener('click',()=>goResonance(NF.lo,'f₀₁ (кузов)'));
+  $('#btnGoWheel').addEventListener('click',()=>goResonance(NF.hi,'f₀₂ (колесо)'));
+  $('#btnCSV').addEventListener('click',exportCSV);
+  $('#btnPNG').addEventListener('click',exportPNG);
+
+  makeSplitter($('#splitH'),'y',applyLayout,()=>{LAY.schem=LAY_DEF.schem;});
+  makeSplitter($('#splitV'),'x',applyLayout,()=>{LAY.time=LAY_DEF.time;});
+  makeSplitter($('#splitSide'),'x',applyLayout,()=>{LAY.side=LAY_DEF.side;});
+
+  TC.cv.addEventListener('pointermove',e=>{TC.hoverX=e.clientX-TC.cv.getBoundingClientRect().left;});
+  TC.cv.addEventListener('pointerleave',()=>{TC.hoverX=null;});
+  const applyF=e=>{
+    const r=FC.cv.getBoundingClientRect(), Lm=44, pw=FC.w-44-14;
+    let f=frfInvX(e.clientX-r.left,Lm,pw);
+    f=clamp(Math.round(f*20)/20,0.1,25);
+    if(f!==P.f){P.f=f;syncParam('f');markCustom();changedAt=simT;MEAS.valid=false;curH=computeH(P.f);updateSummary();}
+  };
+  FC.cv.addEventListener('pointerdown',e=>{
+    if(P.mode!=='sine')return;
+    FC.drag=true; FC.cv.setPointerCapture(e.pointerId); applyF(e);
+  });
+  FC.cv.addEventListener('pointermove',e=>{
+    FC.hoverX=e.clientX-FC.cv.getBoundingClientRect().left;
+    if(FC.drag)applyF(e);
+  });
+  const endDrag=()=>{FC.drag=false;};
+  FC.cv.addEventListener('pointerup',endDrag);
+  FC.cv.addEventListener('pointercancel',endDrag);
+  FC.cv.addEventListener('pointerleave',()=>{FC.hoverX=null;});
+
+  window.addEventListener('keydown',e=>{
+    const t=e.target;
+    if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    if(t&&t.classList&&t.classList.contains('splitter')&&(e.key.startsWith('Arrow')||e.key==='Enter'))return;
+    if(e.code==='Space'){e.preventDefault();setRunning(!running);}
+    else if(e.code==='KeyR'&&!e.repeat){resetSim();toast('Состояние сброшено, t = 0','info');}
+    else if(e.code==='KeyL'&&!e.repeat){resetLayout(true);}
+    else if(/^Digit[1-4]$/.test(e.code)){applyPreset(PRESET_KEYS[parseInt(e.code.slice(5),10)-1]);}
+  });
+  window.addEventListener('resize',()=>{
+    const r=WS.getBoundingClientRect();
+    if(r.width>1180){
+      const maxS=Math.max(280,Math.min(560,r.width-620));
+      if(LAY.side>maxS){LAY.side=maxS;applyLayout();}
     }
+  });
+}
+function goResonance(f,name){
+  if(P.mode!=='sine')setMode('sine');
+  P.f=clamp(Math.round(f*20)/20,0.1,25);
+  syncParam('f'); markCustom(); changedAt=simT; MEAS.valid=false;
+  curH=computeH(P.f); updateSummary();
+  toast(`Возбуждение на ${name} = ${P.f.toFixed(2)} Гц`,'info');
+}
 
-    let lastTime = performance.now();
-    function animate(now) {
-        const elapsed = (now - lastTime) / 1000;
-        lastTime = now;
+/* ---------------- export ---------------- */
+function stamp(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+function download(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportCSV(){
+  if(buf.count<2){toast('Нет данных для экспорта','warn');return;}
+  let s='\uFEFFt_s;q_mm;z1_mm;z2_mm;dz_mm;a2_mps2\n';
+  for(let k=0;k<buf.count;k++){
+    const i=idx(k);
+    s+=`${buf.t[i].toFixed(3)};${buf.q[i].toFixed(3)};${buf.z1[i].toFixed(3)};${buf.z2[i].toFixed(3)};${(buf.z2[i]-buf.z1[i]).toFixed(3)};${buf.a2[i].toFixed(4)}\n`;
+  }
+  download(new Blob([s],{type:'text/csv;charset=utf-8'}),`quartercar_${stamp()}.csv`);
+  toast(`CSV: ${buf.count} отсчётов экспортировано`,'ok');
+}
+function exportPNG(){
+  if(TC.w<10||FC.w<10){toast('Графики ещё не готовы','warn');return;}
+  const w=1600,pad=40;
+  const h1=Math.round((w-2*pad)*TC.h/TC.w), h2=Math.round((w-2*pad)*FC.h/FC.w);
+  const H=150+h1+56+h2+96;
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=H;
+  const c=cv.getContext('2d');
+  c.fillStyle='#ffffff'; c.fillRect(0,0,w,H);
+  c.fillStyle='#0b5cd6'; c.fillRect(0,0,w,6);
+  c.fillStyle='#16202e'; c.font='600 24px "IBM Plex Sans",system-ui,sans-serif';
+  c.fillText('QuarterCar Lab — отчёт по модели 2-DOF',pad,44);
+  c.fillStyle='#5c6b80'; c.font='12px '+MONO;
+  c.fillText(new Date().toLocaleString('ru-RU')+`  ·  t = ${simT.toFixed(2)} с  ·  режим: ${MODE_NAMES[P.mode]}`,pad,68);
+  c.fillText(`m₂=${P.m2.toFixed(0)} кг · m₁=${P.m1.toFixed(0)} кг · k₂=${(P.k2/1000).toFixed(1)} кН/м · c₂=${P.c2.toFixed(0)} Н·с/м · k₁=${(P.k1/1000).toFixed(0)} кН/м · c₁=${P.c1.toFixed(0)} Н·с/м`,pad,88);
+  c.fillText(`f=${P.f.toFixed(2)} Гц · A=${P.A.toFixed(1)} мм · f₀₁=${NF.lo.toFixed(2)} Гц · f₀₂=${NF.hi.toFixed(2)} Гц · ζ₂=${NF.zeta.toFixed(2)}`,pad,108);
+  c.font='600 13px "IBM Plex Sans",sans-serif'; c.fillStyle='#33415a';
+  c.fillText('Перемещения во времени, мм',pad,138);
+  c.drawImage(TC.cv,pad,150,w-2*pad,h1);
+  c.strokeStyle='#c2cdda'; c.strokeRect(pad,150,w-2*pad,h1);
+  const y2=150+h1+44;
+  c.fillText('АЧХ |H(f)| — передача дорога → кузов / колесо / ход подвески',pad,y2-10);
+  c.drawImage(FC.cv,pad,y2,w-2*pad,h2);
+  c.strokeRect(pad,y2,w-2*pad,h2);
+  c.font='12px '+MONO; c.fillStyle='#5c6b80';
+  c.fillText(`RMS a₂=${MET.rmsA.toFixed(2)} м/с² · RMS z₂=${MET.rmsZ.toFixed(1)} мм · пик хода=${MET.travPeak.toFixed(1)} мм · запас контакта=${MET.contact.toFixed(1)} мм`,pad,y2+h2+28);
+  c.fillStyle='#8b99ac';
+  c.fillText('Интегратор RK4 · Δt = 0.5 мс · линейная модель относительно статического равновесия',pad,y2+h2+50);
+  cv.toBlob(b=>{
+    if(!b){toast('Не удалось создать PNG','err');return;}
+    download(b,`quartercar_report_${stamp()}.png`);
+    toast('PNG-отчёт экспортирован','ok');
+  },'image/png');
+}
 
-        // Рассчитываем количество шагов с учетом скорости анимации
-        let steps = Math.min(1000, Math.floor(elapsed * speed / dt));
-        for (let i = 0; i < steps; i++) {
-            stepRK4();
-        }
+/* ---------------- toasts ---------------- */
+function toast(msg,type='info'){
+  const box=$('#toasts');
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.innerHTML=`<i></i><span>${msg}</span>`;
+  box.appendChild(t);
+  while(box.children.length>4)box.firstChild.remove();
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320);},3600);
+}
 
-        draw();
-        requestAnimationFrame(animate);
-    }
+/* ---------------- main loop ---------------- */
+let lastTs=0,fps=60,lastMetrics=0;
+function frame(ts){
+  const rdt=Math.min(0.05,lastTs?(ts-lastTs)/1000:0.016);
+  lastTs=ts;
+  fps+=(1/Math.max(rdt,1e-4)-fps)*0.05;
+  if(running)integrate(rdt);
+  updateSchem();
+  drawTime();
+  drawFRF();
+  if(ts-lastMetrics>200){lastMetrics=ts;updateMetrics();updateLiveText();}
+  requestAnimationFrame(frame);
+}
 
-    requestAnimationFrame(animate);
+/* ---------------- init ---------------- */
+buildParams();
+bindUI();
+loadLayout();
+applyLayout();
+applyPreset('standard',true);
+setMode('sine');
+setRunning(true);
+setupChart(TC,$('#timeBody'));
+setupChart(FC,$('#frfBody'));
+new ResizeObserver(en=>{
+  const r=en[0].contentRect;
+  layoutSchem(r.width,r.height);
+}).observe($('#schemBody'));
+requestAnimationFrame(frame);
+setTimeout(()=>toast('Клик или перетаскивание по АЧХ задаёт частоту возмущения','info'),900);
+setTimeout(()=>toast('Границы панелей перетаскиваются мышью · 2× клик — сброс','info'),2600);
 </script>
-
 </body>
 </html>
