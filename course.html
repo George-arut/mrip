@@ -3,48 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFFFFF">
   <title>Методы расчёта и проектирования · Кафедра СМ-10</title>
   <meta name="description" content="Учебный курс «Методы расчёта и проектирования» — программа, лекции и интерактивные примеры. Кафедра СМ-10, МГТУ им. Н.Э. Баумана.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23FFFFFF'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%231E3A66' stroke-width='1.6'/%3E%3Cpath d='M12 1v6M12 17v6M1 12h6M17 12h6' stroke='%231E3A66' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23B23A32'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+  <a class="skip" href="#main">К содержанию</a>
   <div data-nav></div>
 
-  <header class="page-hero">
+  <header class="hero">
     <div class="wrap">
-      <h1>Методы расчёта<br>и проектирования</h1>
-      <p class="subtitle">
-        Подвеска, рулевое управление и тормозная система. Материалы лекций,
-        семинарские задания и интерактивные расчётные модели
-        по каждому разделу курса.
-      </p>
-      <div class="meta-line">
-        <span class="meta-tag">СМ-10</span>
-        <span class="sep">·</span>
-        <span>Кафедра «Колесные машины»</span>
-        <span class="sep">·</span>
-        <span>МГТУ им. Н.Э. Баумана</span>
-        <span class="sep">·</span>
-        <span>Арутюнян Г.А.</span>
+      <p class="kicker rv">МГТУ им. Н.Э. Баумана · Кафедра СМ-10 «Колёсные машины»</p>
+
+      <div class="hero-grid">
+        <div>
+          <h1 class="h-title rv" style="--d:60ms">Методы расчёта<br>и проектирования</h1>
+          <nav class="h-sub rv" style="--d:120ms" aria-label="Разделы курса">
+            <a class="t1" href="#m-01">Подвеска</a>
+            <a class="t2" href="#m-02">Рулевое управление</a>
+            <a class="t3" href="#m-03">Тормозная система</a>
+          </nav>
+          <p class="h-desc rv" style="--d:180ms">
+            Материалы лекций, семинарские задания и интерактивные расчётные модели
+            по каждому разделу курса. Модели открываются на отдельных страницах —
+            ссылки приведены в разделах.
+          </p>
+          <p class="h-meta rv" style="--d:220ms">
+            <b>Арутюнян Г.А.</b> · кафедра СМ-10 · МГТУ им. Н.Э. Баумана · осенний семестр
+          </p>
+          <div class="legend rv" style="--d:260ms">
+            <span class="lg-chip"><span class="lg-key">Л·01</span> лекция или семинар</span>
+            <span class="lg-chip"><span class="lg-key">М·1</span> расчётная модель</span>
+            <span class="lg-chip"><span class="lg-key pdf">PDF</span> конспект / задание</span>
+            <span class="lg-chip"><span class="lg-key mcd">Mathcad</span> расчётный шаблон</span>
+          </div>
+        </div>
+
+        <!-- схема подвески: колесо, пружина, амортизатор -->
+        <figure class="wheel-fig rv" id="wheel-fig" style="--d:200ms">
+          <canvas id="wheel-cv" tabindex="0" role="img"
+            title="Перетащите мышью или прокрутите колесо мыши над схемой — дорога поедет"
+            aria-label="Схема подвески: колесо, пружина c2 и телескопический амортизатор k под подрессоренной массой m2 движутся по неровной дороге. Перетащите мышью, прокрутите колесо мыши или используйте стрелки влево и вправо, чтобы прокрутить дорогу.">Схема подвески: колесо, пружина и амортизатор на неровной дороге.</canvas>
+        </figure>
       </div>
     </div>
   </header>
 
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Программа курса</h2>
-        <p>Три раздела дисциплины: лекции и семинарские задания (PDF, Mathcad) с привязанными интерактивными примерами.</p>
-      </div>
-
-      <div data-course>
-        <div class="lectures-empty-v2">Загрузка…</div>
+  <main id="main">
+    <div data-course>
+      <div class="wrap" style="padding-top:24px;padding-bottom:24px">
+        <div class="lectures-empty-v2">Загрузка программы курса…</div>
       </div>
     </div>
-  </section>
+  </main>
 
   <div data-footer></div>
+  <script src="assets/js/lectures-data.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/wheel.js"></script>
 </body>
 </html>
